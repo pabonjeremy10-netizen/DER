@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DER · Desarma, Entiende, Repara · Mecánica de motos en 3D</title>
+<meta name="description" content="DER: curso de mecánica de motocicletas con simulador 3D. Desarma la moto, entiende cada sistema y repara fallas reales.">
+<link rel="icon" href="assets/logo/der-icono.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+<meta name="theme-color" content="#141414">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="js/core/tema-inicial.js"></script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/intro.css">
+<link rel="stylesheet" href="css/login.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/simulador-contenedor.css">
+<link rel="stylesheet" href="css/course.css">
+<link rel="stylesheet" href="css/tutor.css">
+<link rel="stylesheet" href="css/cine.css">
+</head>
+<body class="cargando">
+<div id="cargando-aviso" class="cargando-aviso" aria-live="polite">Cargando…</div>
+
+
+<!-- ===================== PORTADA (introducción) =====================
+     Capa que se muestra encima del acceso cuando no hay sesión. "Iniciar sesión" la retira. -->
+<section id="intro" class="intro" hidden aria-label="Presentación de DER">
+  <!-- Portada: video de la Pulsar NS200 en bucle -->
+  <div class="cine" id="cine">
+    <video id="intro-video" class="cine-video" muted playsinline preload="none" aria-hidden="true"></video>
+    <div class="cine-sombra" aria-hidden="true"></div>
+    <header class="intro-nav">
+      <div class="brand der-brand"><span data-logo="horizontal"></span></div>
+      <button class="btn small" type="button" data-entrar data-i18n="comun.entrar">Iniciar sesión</button>
+    </header>
+
+    <div class="intro-hero">
+      <div class="intro-text">
+        <p class="eyebrow" data-in data-i18n="intro.eyebrow">Mecánica de motocicletas en 3D</p>
+        <h1 class="jump der-titulo" data-letras data-i18n-html="intro.titulo">Desarma. Entiende. Repara.</h1>
+        <p class="intro-lead" data-in data-i18n="intro.lead">Aprende mecánica de motos resolviendo fallas reales en un taller 3D.</p>
+        <div class="intro-cta" data-in>
+          <button class="btn primary cta" type="button" data-entrar data-i18n="comun.entrar">Iniciar sesión</button>
+          <a class="btn cta" href="#como-funciona" data-i18n="intro.como">Cómo funciona</a>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="cine-pausa" id="cine-pausa" aria-label="Pausar video" title="Pausar">❚❚</button>
+    <p class="cine-credito" data-i18n="cine.credito">Video: Pulsar NS200 · Grupo UMA</p>
+  </div>
+
+  <div class="intro-section" id="como-funciona">
+    <p class="eyebrow" data-i18n="intro.como">Cómo funciona</p>
+    <h2 class="jump" data-letras data-i18n="intro.metodo">Aprende como en el taller</h2>
+    <ol class="metodo">
+      <li data-rev><div class="metodo-video"><video muted loop playsinline preload="none" poster="assets/cine/metodo-desarma.jpg" data-src="assets/cine/metodo-desarma.mp4" aria-hidden="true"></video></div>
+        <h3><i>01</i><span data-i18n="der.d">Desarma</span></h3><p data-i18n="der.dd">Explora la moto pieza por pieza en el simulador.</p></li>
+      <li data-rev><div class="metodo-video"><video muted loop playsinline preload="none" poster="assets/cine/metodo-entiende.jpg" data-src="assets/cine/metodo-entiende.mp4" aria-hidden="true"></video></div>
+        <h3><i>02</i><span data-i18n="der.e">Entiende</span></h3><p data-i18n="der.ed">Mira por dentro qué hace cada pieza y por qué falla.</p></li>
+      <li data-rev><div class="metodo-video"><video muted loop playsinline preload="none" poster="assets/cine/metodo-repara.jpg" data-src="assets/cine/metodo-repara.mp4" aria-hidden="true"></video></div>
+        <h3><i>03</i><span data-i18n="der.r">Repara</span></h3><p data-i18n="der.rd">Diagnostica la falla y arréglala en el taller virtual.</p></li>
+    </ol>
+  </div>
+
+  <div class="intro-section intro-motor">
+    <div class="intro-motor-texto" data-rev>
+      <p class="eyebrow" data-i18n="intro.motorEyebrow">Primera lección</p>
+      <h2 class="jump" data-letras data-i18n-html="intro.motorTitulo">Cuatro tiempos, <em>una explosión</em></h2>
+      <p class="muted" data-i18n="intro.motorTexto">Admisión, compresión, explosión y escape: así convierte el motor la gasolina en movimiento. Pasa el cursor sobre el motor para acelerarlo.</p>
+    </div>
+    <figure class="engine" id="engine" tabindex="0" data-rev aria-label="Motor de cuatro tiempos en funcionamiento. Pasa el cursor para acelerar.">
+      <canvas id="engine-canvas" width="520" height="620"></canvas>
+      <figcaption>
+        <span class="engine-stroke"><b><span data-i18n="motor.tiempo">TIEMPO </span><span id="engine-n">1</span></b><span id="engine-name">Admisión</span></span>
+        <span class="engine-hint" data-i18n="motor.pista">Pasa el cursor para acelerar</span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <div class="intro-section">
+    <p class="eyebrow" data-i18n="intro.curso">El curso</p>
+    <h2 class="jump" data-letras data-i18n="intro.modulos">Tres módulos</h2>
+    <ul class="levels">
+      <li data-rev><span class="lvl lvl-basico" data-i18n="nivel.basico">Nivel básico</span><h3 data-i18n="mod.1">Fundamentos</h3></li>
+      <li data-rev><span class="lvl lvl-intermedio" data-i18n="nivel.intermedio">Nivel intermedio</span><h3 data-i18n="mod.2">Sistemas mecánicos</h3></li>
+      <li data-rev><span class="lvl lvl-avanzado" data-i18n="nivel.avanzado">Nivel avanzado</span><h3 data-i18n="mod.3">Diagnóstico y análisis</h3></li>
+    </ul>
+    <button class="btn primary cta intro-final" type="button" data-entrar data-rev data-i18n="comun.entrar">Iniciar sesión</button>
+  </div>
+</section>
+
+<!-- ===================== VISTA: LOGIN (acceso, crear cuenta y recuperar contraseña) ===================== -->
+<main id="view-login" class="view active" data-view="login">
+  <video id="login-video" class="login-video" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="login-sombra" aria-hidden="true"></div>
+  <div class="login-lema" aria-hidden="true">
+    <span data-logo="horizontal"></span>
+    <p data-i18n-html="login.lema">Antes de acelerar, <em>entiende tu máquina.</em></p>
+  </div>
+  <div class="login-wrap">
+    <div class="hud" id="hud">
+      <div class="gauge-box" id="gauge-box"><svg id="gauge" viewBox="0 0 300 300" role="img" aria-label="Tacómetro"></svg></div>
+      <!-- Tablero del piloto: sigue el video del acceso -->
+      <div class="hud-datos" id="hud-datos" aria-hidden="true">
+        <div class="hud-rpm" id="hud-rpm"></div>
+        <div class="hud-vel"><b id="hud-kmh">0</b><small>km/h</small></div>
+        <div class="hud-fila">
+          <span class="hud-marcha" id="hud-marcha-box"><small data-i18n="hud.marcha">Marcha</small><b id="hud-marcha">N</b></span>
+          <span class="hud-incl"><small data-i18n="hud.inclinacion">Inclinación</small>
+            <span class="hud-incl-v"><svg id="hud-incl-ico" viewBox="-20 -36 40 46"><rect x="-4.5" y="-9" width="9" height="19" rx="4.5" fill="currentColor"/><path d="M-10 -19 H10 L6 -8 H-6 Z" fill="currentColor"/><path d="M-17 -21 H17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="0" cy="-28" r="6.5" fill="currentColor"/></svg><b id="hud-incl">0°</b></span></span>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="login-card">
+      <button class="linkbtn" type="button" id="ver-intro" data-i18n="login.inicio">← Inicio</button>
+
+      <!-- Panel 1: iniciar sesión -->
+      <div data-panel="login">
+        <h1 class="jump" data-letras data-i18n="login.titulo">Iniciar sesión</h1>
+        <form id="login-form" novalidate>
+          <div class="roles" role="radiogroup" aria-label="Rol con el que ingresas">
+            <label><input type="radio" name="rol" value="estudiante" checked><span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><i data-i18n="rol.estudiante">Estudiante</i></span></label>
+            <label><input type="radio" name="rol" value="docente"><span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4M7 9h6M7 12h4"/></svg><i data-i18n="rol.docente">Docente</i></span></label>
+            <label><input type="radio" name="rol" value="admin"><span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><i data-i18n="rol.admin">Administrador</i></span></label>
+          </div>
+          <label class="field"><span data-i18n="campo.correo">Correo</span><input id="correo" type="email" autocomplete="username" inputmode="email"></label>
+          <label class="field pass"><span data-i18n="campo.clave">Contraseña</span><input id="clave" type="password" autocomplete="current-password">
+            <button type="button" id="ver-clave" aria-pressed="false" aria-label="Mostrar la contraseña">Ver</button></label>
+          <p id="login-error" class="error" role="alert"></p>
+          <button class="btn primary" type="submit">Entrar</button>
+        </form>
+        <div class="card-links">
+          <button class="linkbtn" type="button" data-ir="recuperar" data-i18n="login.olvide">¿Olvidaste tu contraseña?</button>
+          <button class="linkbtn strong" type="button" data-ir="registro" data-i18n="login.crear">Crear cuenta</button>
+        </div>
+      </div>
+
+      <!-- Panel 2: crear cuenta. Estudiante: lista al instante. Docente: queda como solicitud que aprueba el administrador. -->
+      <div data-panel="registro" hidden>
+        <h1 class="jump" data-letras data-i18n="reg.titulo">Crear cuenta</h1>
+        <form id="reg-form" novalidate>
+          <div class="roles dos" role="radiogroup" aria-label="Tipo de cuenta">
+            <label><input type="radio" name="reg-tipo" value="estudiante" checked><span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><i data-i18n="rol.estudiante">Estudiante</i></span></label>
+            <label><input type="radio" name="reg-tipo" value="docente"><span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4M7 9h6M7 12h4"/></svg><i data-i18n="rol.docente">Docente</i></span></label>
+          </div>
+          <p class="hint reg-nota" id="reg-nota-est" data-i18n="reg.notaEst">Tu cuenta queda lista al instante y entras de una vez.</p>
+          <p class="hint reg-nota warn" id="reg-nota-doc" hidden data-i18n="reg.notaDoc">Las cuentas de docente las revisa el administrador antes de activarse. Podrás entrar cuando apruebe tu solicitud.</p>
+          <label class="field"><span data-i18n="campo.nombre">Nombre completo</span><input id="reg-nombre" autocomplete="name" maxlength="100"></label>
+          <label class="field"><span data-i18n="campo.correo">Correo</span><input id="reg-correo" type="email" autocomplete="email" inputmode="email"></label>
+          <label class="field" id="reg-solicitud-box" hidden><span data-i18n="reg.solicitud">¿Quién eres? Institución y materia que enseñas</span>
+            <textarea id="reg-solicitud" maxlength="300" rows="2" placeholder="Ej.: Docente de mecánica de motos, SENA Aguachica"></textarea></label>
+          <label class="field"><span data-i18n="reg.clave">Contraseña (6 o más caracteres)</span><input id="reg-clave" type="password" autocomplete="new-password"></label>
+          <label class="field"><span data-i18n="reg.pregunta">Pregunta de seguridad</span><select id="reg-pregunta">
+              <option value="" data-i18n="preg.elige">Elige una pregunta…</option>
+              <option value="mascota" data-i18n="preg.mascota">¿Cómo se llamaba tu primera mascota?</option>
+              <option value="ciudad" data-i18n="preg.ciudad">¿En qué ciudad naciste?</option>
+              <option value="colegio" data-i18n="preg.colegio">¿Cuál fue tu primer colegio?</option>
+              <option value="comida" data-i18n="preg.comida">¿Cuál es tu comida favorita?</option>
+              <option value="apodo" data-i18n="preg.apodo">¿Cuál era tu apodo de infancia?</option>
+              <option value="moto" data-i18n="preg.moto">¿Cuál fue la primera moto que manejaste?</option></select></label>
+          <label class="field"><span data-i18n="reg.respuesta">Tu respuesta</span><input id="reg-respuesta" autocomplete="off" maxlength="100"></label>
+          <p class="hint" data-i18n="reg.ayuda">La usarás si olvidas tu contraseña.</p>
+          <p id="reg-error" class="error" role="alert"></p>
+          <button class="btn primary" type="submit">Crear mi cuenta</button>
+        </form>
+        <div class="card-links"><button class="linkbtn" type="button" data-ir="login" data-i18n="login.volver">← Volver a iniciar sesión</button></div>
+      </div>
+
+      <!-- Panel 2b: solicitud de docente enviada -->
+      <div data-panel="solicitud" hidden>
+        <div class="sol-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+        <h1 class="jump" data-letras data-i18n="sol.titulo">Solicitud enviada</h1>
+        <p class="sol-texto"><span data-i18n="sol.texto1">Tu cuenta de docente quedó registrada a nombre de</span> <b id="sol-nombre"></b> (<span id="sol-correo"></span>).</p>
+        <p class="sol-texto" data-i18n="sol.texto2">El administrador debe aprobarla. Cuando lo haga, entra con tu correo y tu contraseña eligiendo «Docente».</p>
+        <button class="btn primary" type="button" data-ir="login" data-i18n="sol.boton">Entendido</button>
+      </div>
+
+      <!-- Panel 3: recuperar contraseña con la pregunta de seguridad -->
+      <div data-panel="recuperar" hidden>
+        <h1 class="jump" data-letras data-i18n="rec.titulo">Recuperar contraseña</h1>
+        <form id="rec-form" novalidate>
+          <p class="hint" id="rec-paso1" data-i18n="rec.paso1">Escribe el correo de tu cuenta.</p>
+          <label class="field"><span data-i18n="campo.correo">Correo</span><input id="rec-correo" type="email" autocomplete="username" inputmode="email"></label>
+          <div id="rec-paso2" hidden>
+            <label class="field"><span id="rec-pregunta"></span><input id="rec-respuesta" autocomplete="off" maxlength="100"></label>
+            <label class="field"><span data-i18n="rec.nueva">Contraseña nueva (6 o más caracteres)</span><input id="rec-clave" type="password" autocomplete="new-password"></label>
+          </div>
+          <p id="rec-error" class="error" role="alert"></p>
+          <button class="btn primary" type="submit" id="rec-boton">Continuar</button>
+        </form>
+        <div class="card-links"><button class="linkbtn" type="button" data-ir="login" data-i18n="login.volver">← Volver a iniciar sesión</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Preferencias (tema e idioma) y ventana emergente común -->
+<div class="prefs" id="prefs">
+  <button type="button" id="pref-tema" aria-label="Cambiar entre modo claro y oscuro" data-i18n-aria="pref.tema" title="Tema">
+    <svg class="i-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M5.2 18.8l1.7-1.7M17.1 6.9l1.7-1.7"/></svg>
+    <svg class="i-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+  </button>
+  <button type="button" id="pref-idioma" aria-label="Switch to English" title="Idioma / Language"><b data-lang="es">ES</b><span>/</span><b data-lang="en">EN</b></button>
+</div>
+<!-- Editor lateral del constructor de módulos -->
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-scrim" data-dclose></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <header class="drawer-head">
+      <div><p class="eyebrow" id="drawer-kicker"></p><h2 id="drawer-title"></h2></div>
+      <button type="button" class="drawer-x" data-dclose aria-label="Cerrar">✕</button>
+    </header>
+    <div class="drawer-tabs" role="tablist" id="drawer-tabs">
+      <button type="button" role="tab" data-dtab="edit" aria-selected="true">✏️ Editar</button>
+      <button type="button" role="tab" data-dtab="preview" aria-selected="false">👁 Vista del estudiante</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+    <footer class="drawer-foot">
+      <button type="button" class="btn danger" id="drawer-del">🗑 Eliminar</button>
+      <p id="drawer-msg" class="msg" role="status"></p>
+      <button type="button" class="btn" data-dclose>Cancelar</button>
+      <button type="button" class="btn primary" id="drawer-save">Guardar</button>
+    </footer>
+  </aside>
+</div>
+<div class="modal" id="confirm" hidden>
+  <div class="modal-box confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="modal-actions"><button type="button" class="btn" id="confirm-no">Cancelar</button><button type="button" class="btn primary" id="confirm-yes">Aceptar</button></div>
+  </div>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title"></h2>
+    <form id="modal-form" novalidate>
+      <div id="modal-body"></div>
+      <p id="modal-error" class="error" role="alert"></p>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="modal-cancel" data-i18n="comun.cancelar">Cancelar</button>
+        <button class="btn primary" type="submit" id="modal-ok" data-i18n="comun.guardar">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== VISTA: ESTUDIANTE ===================== -->
+<div id="view-student" class="view" data-view="student">
+  <header class="topbar">
+    <div class="brand der-brand"><span data-logo="horizontal"></span><small data-i18n="barra.estudiante">Estudiante</small></div>
+    <nav id="st-nav" class="stnav" aria-label="Secciones">
+      <button class="btn small" data-nav="home" aria-pressed="true" data-i18n="nav.curso">Mi curso</button>
+      <button class="btn small" data-nav="history" aria-pressed="false" data-i18n="nav.historial">Historial</button>
+      <button class="btn small" data-nav="guides" aria-pressed="false" data-i18n="nav.guias">Guías</button>
+    </nav>
+    <div class="who"><span id="st-name"></span><button class="btn small" type="button" data-cuenta data-i18n="comun.cuenta">Mi cuenta</button><button class="btn small" data-logout data-i18n="comun.salir">Cerrar sesión</button></div>
+  </header>
+  <div class="page"><div id="st-main"></div></div>
+</div>
+
+<!-- ===================== VISTA: ADMINISTRADOR / DOCENTE ===================== -->
+<div id="view-admin" class="view" data-view="admin">
+  <header class="topbar">
+    <div class="brand der-brand"><span data-logo="horizontal"></span><small id="ad-area">Administración</small></div>
+    <div class="who"><span id="ad-name"></span><button class="btn small" type="button" data-cuenta data-i18n="comun.cuenta">Mi cuenta</button><button class="btn small" data-logout data-i18n="comun.salir">Cerrar sesión</button></div>
+  </header>
+  <div class="page">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="usuarios" aria-selected="true" data-i18n="tab.usuarios">Gestión de usuarios</button>
+      <button role="tab" data-tab="progreso" data-perm="progreso.ver" aria-selected="false" data-i18n="tab.progreso">Progreso académico</button>
+      <button role="tab" data-tab="contenido" data-perm="contenido.editar" aria-selected="false" data-i18n="tab.contenido">Módulos del curso</button>
+      <button role="tab" data-tab="guias" data-perm="contenido.editar" aria-selected="false" data-i18n="tab.guias">Guías</button>
+      <button role="tab" data-tab="reportes" data-perm="reportes.ver" aria-selected="false" data-i18n="tab.reportes">Reportes de uso</button>
+      <button role="tab" data-tab="ajustes" data-perm="ajustes.editar" aria-selected="false" data-i18n="tab.ajustes">Ajustes</button>
+      <button role="tab" data-tab="simulador" aria-selected="false" data-i18n="tab.simulador">Simulador</button>
+    </div>
+
+    <section id="tab-usuarios" class="panel panel-flush">
+      <div id="req-box" class="req-box" hidden>
+        <h2>Solicitudes de cuenta docente <span id="req-count" class="chip warn"></span></h2>
+        <p class="muted">Estas personas pidieron una cuenta de docente desde «Crear cuenta». Revisa que sean docentes reales antes de aprobar: un docente puede editar el curso y ver el progreso de todos los estudiantes.</p>
+        <div id="req-list" class="req-list"></div>
+      </div>
+      <h2>Estudiantes</h2>
+      <form id="add-form" class="add" novalidate>
+        <label class="field"><span>Nombre completo</span><input id="n-nombre"></label>
+        <label class="field"><span>Correo</span><input id="n-correo" type="email"></label>
+        <label class="field"><span>Contraseña temporal</span><input id="n-clave"></label>
+        <label class="field" id="n-rol-box" hidden><span>Rol</span><select id="n-rol"><option value="estudiante">Estudiante</option><option value="docente">Docente</option><option value="admin">Administrador</option></select></label>
+        <button class="btn primary" type="submit" id="add-btn">Agregar estudiante</button>
+      </form>
+      <p id="add-msg" class="msg" role="status"></p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Nombre</th><th>Correo</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody id="users-body"></tbody>
+      </table></div>
+      <div id="staff-box" hidden>
+        <h2 class="subhead">Docentes y administradores</h2>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="staff-body"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="tab-progreso" class="panel panel-flush" hidden>
+      <h2>Progreso académico de los estudiantes</h2>
+      <div class="stats" id="prog-stats"></div>
+      <div id="prog-hard"></div>
+      <p class="hint">Haz clic en un estudiante para ver su detalle.</p>
+      <div class="tbl-wrap"><table class="prog-table">
+        <thead id="prog-head"></thead>
+        <tbody id="prog-body"></tbody>
+      </table></div>
+    </section>
+
+    <!-- Constructor del curso: un solo lugar para cada módulo (datos, lecciones, actividades y evaluación) -->
+    <section id="tab-contenido" class="builder" hidden>
+      <aside class="b-side" aria-label="Módulos del curso">
+        <h2>Módulos</h2>
+        <ol id="b-mods" class="b-mods"></ol>
+        <button class="btn primary b-new" id="b-new" type="button">+ Nuevo módulo</button>
+      </aside>
+      <div class="b-main" id="b-main" aria-live="polite"></div>
+    </section>
+
+    <section id="tab-guias" class="panel panel-flush" hidden>
+      <div class="g-head">
+        <div><h2>Guías de mecánica</h2>
+          <p class="muted">Lo que ven los estudiantes en «Guías». Agrega una explicación más completa, enlaces a manuales o informes, un video o una imagen para reforzar cada tema.</p></div>
+        <button class="btn primary" type="button" id="g-new" data-g="nueva">+ Nueva guía</button>
+      </div>
+      <p id="g-msg" class="msg" role="status"></p>
+      <div id="g-editor"></div>
+      <ol id="g-list" class="g-list"></ol>
+    </section>
+
+    <section id="tab-ajustes" class="panel panel-flush" hidden>
+      <h2>Ajustes del curso</h2>
+      <label class="field" style="max-width:260px"><span>Porcentaje mínimo para aprobar una evaluación</span><input id="set-umbral" type="number" min="1" max="100"></label>
+      <button class="btn primary" id="set-save" style="margin-top:10px">Guardar</button>
+      <p id="set-msg" class="msg" role="status"></p>
+
+      <div class="tutor-ajustes">
+        <h2>Tutor con inteligencia artificial</h2>
+        <p class="muted">Un asistente que <b>explica y da pistas</b>, pero no entrega las respuestas de actividades ni evaluaciones. Se pausa solo mientras el estudiante presenta una evaluación.</p>
+        <p id="tut-conf"></p>
+        <div class="tut-row">
+          <label class="switch"><input type="checkbox" id="tut-activo"><span>Tutor encendido para los estudiantes</span></label>
+          <label class="field" style="max-width:240px"><span>Preguntas por estudiante cada 24 horas</span><input id="tut-limite" type="number" min="1" max="500"></label>
+        </div>
+        <div class="cta-row"><button class="btn primary" id="tut-save">Guardar tutor</button><button class="btn" id="tut-probar" type="button">Probar el tutor</button></div>
+        <p id="tut-msg" class="msg" role="status"></p>
+      </div>
+    </section>
+
+    <section id="tab-reportes" class="panel panel-flush" hidden>
+      <h2>Reportes de uso del simulador</h2>
+      <div class="stats" id="stats"></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Estudiante</th><th>Prácticas</th><th></th><th>Tiempo total</th><th>Último acceso</th></tr></thead>
+        <tbody id="report-body"></tbody>
+      </table></div>
+      <h2 style="margin-top:26px">Dudas que los estudiantes le hacen al tutor</h2>
+      <p class="muted">Sirven para saber qué temas cuestan más y reforzarlos en clase.</p>
+      <div id="dudas-modulos" class="dudas-mod"></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Pregunta</th><th>Estudiante</th><th>Dónde estaba</th><th>Fecha</th></tr></thead>
+        <tbody id="dudas-body"></tbody>
+      </table></div>
+    </section>
+
+    <section id="tab-simulador" class="panel panel-flush" hidden>
+      <h2>Simulador en modo supervisión</h2>
+      <p class="muted">Abre el simulador para probarlo o revisar lo que ven los estudiantes. Estas visitas no se cuentan en los reportes.</p>
+      <button id="btn-sim-admin" class="btn primary" data-open-simulator>Abrir simulador en modo supervisión</button>
+      <h3 style="margin-top:18px">Probar los desafíos</h3>
+      <p class="muted">Ábrelos tal como los ve el estudiante. El resultado no se registra.</p>
+      <div id="chal-preview" class="cta-row"></div>
+    </section>
+  </div>
+</div>
+
+<!-- ===================== VISTA: SIMULADOR ===================== -->
+<div id="view-sim" class="view" data-view="simulator">
+  <div class="simbar">
+    <button id="sim-back" class="btn small" data-i18n="sim.volver">Volver al menú</button>
+    <strong id="sim-mode"></strong>
+    <span class="muted hint"></span>
+  </div>
+  <iframe id="sim-frame" title="Simulador interactivo de motos 3D" allowfullscreen></iframe>
+</div>
+
+<!-- Scripts en orden de dependencia: núcleo → datos → servicios → interfaz → vistas → arranque.
+     Son scripts clásicos (no módulos) para que funcionen al abrir index.html con doble clic. -->
+<script src="simulador/desafios/registro.js"></script>
+<script src="simulador/desafios/d1-bujia.js"></script>
+<script src="simulador/desafios/d2-transmision.js"></script>
+<script src="simulador/desafios/d3-falla-combinada.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/storage.js"></script>
+<script src="js/core/utils.js"></script>
+<script src="js/core/i18n.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/services/auth.js"></script>
+<script src="js/services/users.js"></script>
+<script src="js/services/course.js"></script>
+<script src="js/services/challenges.js"></script>
+<script src="js/services/progress.js"></script>
+<script src="js/services/exams.js"></script>
+<script src="js/services/activity.js"></script>
+<script src="js/services/tutor.js"></script>
+<script src="js/services/guides.js"></script>
+<script src="js/ui/motion.js"></script>
+<script src="js/ui/prefs.js"></script>
+<script src="js/ui/video.js"></script>
+<script src="js/ui/video-field.js"></script>
+<script src="js/ui/imagen.js"></script>
+<script src="js/ui/image-field.js"></script>
+<script src="js/ui/gauge.js"></script>
+<script src="js/ui/logo.js"></script>
+<script src="js/ui/cine.js"></script>
+<script src="js/ui/engine.js"></script>
+<script src="js/ui/components.js"></script>
+<script src="js/ui/tutor.js"></script>
+<script src="js/views/intro.view.js"></script>
+<script src="js/views/login.view.js"></script>
+<script src="js/views/account.view.js"></script>
+<script src="js/views/student.view.js"></script>
+<script src="js/views/learn.view.js"></script>
+<script src="js/views/exam.view.js"></script>
+<script src="js/views/admin.view.js"></script>
+<script src="js/views/builder.view.js"></script>
+<script src="js/views/guides.view.js"></script>
+<script src="js/views/simulator.view.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

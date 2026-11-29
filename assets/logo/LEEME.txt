@@ -1,0 +1,20 @@
+Logo de DER
+===========
+
+Dibujo original: moto de pista vista de lado con contorno blanco (tipo sticker)
+para que se vea bien en fondo oscuro y en fondo claro, y la palabra DER con
+tres barras rojas.
+
+Archivos
+- der-logo-oscuro.svg / .png   Moto + DER para fondos OSCUROS (letras claras)
+- der-logo-claro.svg  / .png   Moto + DER para fondos CLAROS (letras oscuras)
+- der-moto.svg        / .png   Solo la moto (fondo transparente)
+- der-icono.svg, der-icono-512.png   Ícono cuadrado (app, redes)
+- favicon-32.png, apple-touch-icon.png   Ícono de la pestaña del navegador
+
+En la plataforma el logo se inserta con js/ui/logo.js:
+    <span data-logo="horizontal"></span>   moto + DER (DER toma el color del texto)
+    <span data-logo="moto"></span>         solo la moto
+y se activa con App.Logo.mount() al iniciar (ver js/app.js).
+
+Colores: rojo #e8333a (moto) · rojo DER #ff4d4f · negro #161616 · blanco #f2f2f0

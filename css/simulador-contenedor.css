@@ -1,0 +1,6 @@
+/* simulador-contenedor.css — barra superior y marco que contiene el simulador 3D */
+#view-sim.active{display:flex;flex-direction:column;height:100vh}
+.simbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.simbar strong{font:700 1rem var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--head)}
+#sim-frame{flex:1;width:100%;border:0;background:#14161a}
+.simbar .hint{font-size:14px}

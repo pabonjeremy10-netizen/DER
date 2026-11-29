@@ -1,0 +1,13 @@
+{
+  "name": "taller-virtual-motos",
+  "private": true,
+  "description": "Atajos para trabajar desde la raíz del proyecto. El servidor vive en backend/.",
+  "scripts": {
+    "instalar": "npm --prefix backend install",
+    "db:setup": "npm --prefix backend run db:setup",
+    "db:reset": "npm --prefix backend run db:reset",
+    "start": "npm --prefix backend start",
+    "dev": "npm --prefix backend run dev",
+    "test": "npm --prefix backend test"
+  }
+}

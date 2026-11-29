@@ -1,0 +1,112 @@
+/* desafio.css — interfaz del modo desafío dentro del simulador */
+#dz-root{position:absolute;inset:0;pointer-events:none;z-index:40;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#dz-root>*{pointer-events:auto}
+.dz-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,16,.82);overflow:auto}
+.dz-overlay[hidden],#dz-panel[hidden]{display:none}
+.dz-card{width:min(560px,100%);background:var(--panel,#1c1f25);border:1px solid var(--border,#2c3038);border-radius:14px;padding:22px;color:var(--text,#f0f0ee);max-height:100%;overflow:auto}
+.dz-card h2{margin:8px 0 4px;font-size:22px}.dz-card h3{margin:14px 0 4px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#98a0ab)}
+.dz-card p{margin:4px 0;line-height:1.5}.dz-card ul{margin:4px 0;padding-left:20px;line-height:1.5}
+.dz-card-ok{border-color:#2f9e72;text-align:center}.dz-big{font-size:48px}
+.dz-chip{display:inline-block;background:#2f6bff;color:#fff;border-radius:99px;font-size:12px;font-weight:600;padding:2px 10px}
+.dz-note{color:var(--muted,#98a0ab);font-size:14px}
+.dz-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.dz-card-ok .dz-row{justify-content:center}
+.dz-btn{background:var(--panel2,#262a33);border:1px solid var(--border,#2c3038);color:var(--text,#f0f0ee);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer}
+.dz-btn:hover:not(:disabled){border-color:var(--accent,#ffb020)}.dz-btn:disabled{opacity:.55;cursor:wait}
+.dz-btn.primary{background:var(--accent,#ffb020);border-color:var(--accent,#ffb020);color:#1a1200;font-weight:700}
+.dz-btn.ghost{background:transparent}
+.dz-stats{display:flex;justify-content:center;gap:12px;margin:14px 0}.dz-stats span{background:var(--panel2,#262a33);border-radius:10px;padding:8px 16px;font-size:12px;color:var(--muted,#98a0ab)}
+.dz-stats b{display:block;font-size:22px;color:var(--ok,#5fd3a6)}
+/* Panel del desafío = MISIÓN: columna derecha, arriba de la información de la pieza.
+   La barra de íconos y los paneles de piezas/ajustes quedan libres a la izquierda. */
+#dz-panel{position:absolute;top:60px;right:12px;width:360px;max-height:min(60vh,calc(100% - 200px - var(--dock-h,0px)));overflow:auto;
+  background:linear-gradient(180deg,rgba(46,36,12,.97),rgba(28,31,37,.97) 90px);border:2px solid #ffb020;border-radius:16px;color:var(--text,#f0f0ee);
+  box-shadow:0 0 0 4px rgba(255,176,32,.12),0 12px 34px rgba(0,0,0,.45),0 0 28px rgba(255,176,32,.18);overscroll-behavior:contain;z-index:8}
+#dz-panel.nuevo{animation:dzGlow 1.2s ease-out}
+@keyframes dzGlow{0%{box-shadow:0 0 0 4px rgba(255,176,32,.12),0 0 0 rgba(255,176,32,0)}35%{box-shadow:0 0 0 7px rgba(255,176,32,.35),0 0 48px rgba(255,176,32,.55)}100%{box-shadow:0 0 0 4px rgba(255,176,32,.12),0 12px 34px rgba(0,0,0,.45),0 0 28px rgba(255,176,32,.18)}}
+.dz-mision{display:flex;align-items:center;gap:6px;padding:8px 12px 0;font-size:11px;font-weight:800;letter-spacing:.12em;color:#ffb020;text-transform:uppercase}
+.dz-mision i{font-style:normal;font-size:14px}
+/* La información de la pieza baja y queda debajo de la misión */
+#app.dz-on #info{top:calc(70px + var(--dz-h,0px));width:360px;max-height:calc(100% - 84px - var(--dz-h,0px) - var(--dock-h,0px))}
+#app.dz-on #dock.full{right:384px}
+.dz-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px 6px}.dz-head strong{display:block;margin-top:3px;font-size:15px}
+.dz-tt{min-width:0;flex:1}
+.dz-score{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05}
+.dz-score .dz-stars{color:var(--accent,#ffb020);font-size:14px;letter-spacing:1px}
+.dz-score b{font-size:20px;font-variant-numeric:tabular-nums}.dz-score small{font-size:10px;color:var(--muted,#98a0ab)}
+.dz-fold{background:none;border:0;color:var(--muted,#98a0ab);font-size:18px;cursor:pointer;width:32px;height:32px;border-radius:8px}
+.dz-fold:hover{background:var(--panel2,#262a33)}
+#dz-panel.fold .dz-body{display:none}
+#dz-panel.fold .dz-fold{transform:rotate(-90deg)}
+.dz-prog{height:6px;margin:2px 12px 0;border-radius:6px;background:var(--panel2,#262a33);overflow:hidden}
+.dz-prog i{display:block;height:100%;background:linear-gradient(90deg,#2f9e72,#5fd3a6);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.dz-progtxt{display:flex;justify-content:space-between;gap:8px;padding:5px 12px 0;font-size:11px;color:var(--muted,#98a0ab)}
+.dz-progtxt b{color:var(--text,#f0f0ee);font-variant-numeric:tabular-nums}
+.dz-racha{color:#ffb020;font-weight:700;animation:dzPop .4s}
+.dz-now{display:flex;gap:10px;align-items:flex-start;margin:8px 12px 10px;padding:10px 12px;border-radius:10px;background:rgba(255,176,32,.09);border:1px solid rgba(255,176,32,.35)}
+.dz-now p{margin:0;font-size:14px;line-height:1.45;font-weight:600}
+.dz-now .dz-dot{background:var(--accent,#ffb020);border-color:var(--accent,#ffb020);color:#1a1200;margin-top:1px}
+.dz-now.done{background:rgba(95,211,166,.1);border-color:#2f9e72}.dz-now.done .dz-dot{background:#5fd3a6;border-color:#5fd3a6}
+.dz-body{padding:0 12px 12px}
+.dz-zona{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.dz-zona .dz-btn{padding:10px 8px;font-weight:600}
+.dz-link{background:none;border:0;color:var(--accent,#ffb020);font-size:12px;cursor:pointer;padding:8px 0 4px}
+.dz-extra{display:block;margin-top:4px;color:#ffe08a}
+.dz-steps{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.dz-steps li{display:flex;gap:8px;font-size:13px;line-height:1.4;color:var(--muted,#98a0ab)}
+.dz-steps li.now{color:var(--text,#f0f0ee);font-weight:600}.dz-steps li.done{color:var(--ok,#5fd3a6)}
+.dz-dot{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700}
+.dz-steps li.now .dz-dot{background:var(--accent,#ffb020);border-color:var(--accent,#ffb020);color:#1a1200}
+.dz-foot{align-items:center}.dz-foot .dz-link{margin-left:auto;padding:0}.dz-steps[hidden]{display:none}
+/* Texto flotante de puntos y sacudida al equivocarse */
+.dz-float{position:absolute;right:14px;top:40px;font-weight:800;font-size:18px;pointer-events:none;animation:dzFloat 1.4s ease-out forwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.dz-float.ok{color:#5fd3a6}.dz-float.bad{color:#ff6b4f}.dz-float.hint{color:#8fb3ff}
+@keyframes dzFloat{0%{opacity:0;transform:translateY(10px) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-36px) scale(1)}}
+@keyframes dzPop{0%{transform:scale(.6)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+#dz-panel.shake{animation:dzShake .45s}
+@keyframes dzShake{0%,100%{translate:0}20%{translate:-8px}40%{translate:7px}60%{translate:-5px}80%{translate:3px}}
+/* Pantalla final */
+.dz-confeti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dz-bigstars{font-size:46px;letter-spacing:6px;margin:4px 0}
+.dz-bigstars span{color:#3a3f48;display:inline-block}
+.dz-bigstars span.on{color:#ffb020;animation:dzStar .5s both;text-shadow:0 0 18px rgba(255,176,32,.6)}
+@keyframes dzStar{0%{transform:scale(0) rotate(-60deg);color:#3a3f48}70%{transform:scale(1.35) rotate(10deg)}100%{transform:scale(1)}}
+.dz-pts{font-size:15px;color:var(--muted,#98a0ab)}.dz-pts b{font-size:30px;color:var(--text,#f0f0ee);font-variant-numeric:tabular-nums}
+.dz-rec{display:inline-block;margin-left:6px;background:#2f9e72;color:#06231a;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;animation:dzPop .5s 1.4s both}
+.dz-logros{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0}
+.dz-logros span{background:var(--panel2,#262a33);border:1px solid #3a3f48;border-radius:99px;padding:4px 10px;font-size:12px}
+.dz-logros i{font-style:normal;margin-right:4px}.dz-logros small{color:#5fd3a6}
+.dz-learn{text-align:left;margin:10px 0;background:var(--panel2,#262a33);border-radius:10px;padding:8px 12px}
+.dz-learn summary{cursor:pointer;font-weight:700;font-size:13px}.dz-learn ul{font-size:13px}
+.dz-stats{flex-wrap:wrap}
+.dz-reward{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.3);font-size:13px;line-height:1.45}
+.dz-reward b{display:block;margin-bottom:2px}.dz-reward small{display:block;margin-top:4px;color:#ffe08a}
+.dz-msg{margin-top:10px;border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.45;border:1px solid}
+.dz-msg.ok{background:rgba(95,211,166,.12);border-color:#2f9e72;color:#bff0dc}
+.dz-msg.bad{background:rgba(255,90,60,.12);border-color:#ff5a3c;color:#ffc7bb}
+.dz-msg.warn{background:rgba(255,176,32,.12);border-color:#b97d00;color:#ffe2a8}
+.dz-msg.hint{background:rgba(47,107,255,.14);border-color:#2f6bff;color:#cfe0ff}
+.dz-sel{margin-top:10px;font-size:12px;color:var(--muted,#98a0ab)}.dz-sel b{color:var(--text,#f0f0ee)}
+.dz-hold{height:6px;background:var(--panel2,#262a33);border-radius:4px;margin-top:8px;overflow:hidden}.dz-hold i{display:block;height:100%;width:0;background:var(--ok,#5fd3a6)}
+.dz-foot{display:flex;gap:14px;margin-top:10px;font-size:12px;color:var(--muted,#98a0ab)}.dz-foot b{color:var(--text,#f0f0ee)}
+/* En el desafío no se revela qué piezas faltan */
+#app.dz-on #ws-box{display:none}
+#app.dz-on .part-btn.off{opacity:1}
+@media (max-width:760px){
+  #dz-panel{top:46px;left:6px;right:6px;width:auto;max-height:52vh}
+  #app.dz-on #info{top:auto;width:auto}
+  #app.side-open #dz-panel,#app.info-open #dz-panel{display:none}
+  .dz-now{margin:6px 10px 8px;padding:8px 10px}.dz-now p{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){.dz-float,#dz-panel.shake,.dz-bigstars span.on,.dz-rec,.dz-racha{animation:none}}
+
+/* Medidores en vivo (pasos de prueba) */
+.dz-live{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--border,#2c3038);display:grid;gap:6px}
+.dz-live[hidden]{display:none}
+.dz-m{display:grid;grid-template-columns:96px 1fr 58px;align-items:center;gap:8px;font-size:12px}
+.dz-m b{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+.dz-mbar{position:relative;height:8px;border-radius:6px;background:#2a2e36;overflow:hidden}
+.dz-mbar i{display:block;height:100%;border-radius:6px;transition:width .3s}
+.dz-mbar em{position:absolute;top:0;bottom:0;width:2px;background:#ff5a3c}
+.dz-mbar.bien i{background:#5fd3a6}.dz-mbar.aviso i{background:#ffb020}.dz-mbar.mal i{background:#ff5a3c}
+b.bien{color:#5fd3a6}b.aviso{color:#ffb020}b.mal{color:#ff6b4f}
+.dz-mfoot{font-size:12px;color:var(--muted,#98a0ab)}.dz-mfoot b{color:var(--text,#f0f0ee)}

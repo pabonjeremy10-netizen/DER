@@ -1,0 +1,1256 @@
+{
+  "modulos": [
+    {
+      "id": 1,
+      "nivel": "basico",
+      "nombre": "Fundamentos",
+      "descripcion": "Reconocer los componentes principales de una motocicleta, identificar sus sistemas y comprender sus funciones básicas.",
+      "orden": 1,
+      "lecciones": [
+        {
+          "orden": 1,
+          "titulo": "Introducción a la mecánica de motocicletas",
+          "texto": [
+            "La mecánica de motocicletas estudia cómo funcionan las motos, cómo se revisan y cómo se reparan cuando fallan. Una moto no es una sola máquina: es un conjunto de sistemas (motor, transmisión, frenos, suspensión, sistema eléctrico y ruedas) que trabajan juntos, y cuando uno falla suele afectar a los demás.",
+            "Un buen mecánico no cambia piezas al azar: primero entiende qué hace cada pieza, observa el síntoma y después interviene."
+          ],
+          "claves": [
+            "Una moto es un conjunto de sistemas que dependen unos de otros.",
+            "Antes de reparar hay que entender qué hace cada pieza.",
+            "La seguridad va primero: motor frío, herramienta adecuada y moto estable."
+          ]
+        },
+        {
+          "orden": 2,
+          "titulo": "Reconocimiento general de una motocicleta",
+          "texto": [
+            "Al mirar una moto de lado se distinguen sus partes principales: el chasis (la estructura), el motor en el centro, la rueda delantera con su horquilla, la rueda trasera con el basculante, el manillar con los mandos, el depósito de combustible y el asiento.",
+            "Para hablar con precisión, el lado izquierdo y el derecho se cuentan siempre desde la posición del piloto sentado, no desde quien mira la moto de frente."
+          ],
+          "claves": [
+            "Chasis, motor, ruedas, manillar, depósito y asiento son las partes más visibles.",
+            "Izquierda y derecha se definen desde el piloto sentado."
+          ]
+        },
+        {
+          "orden": 3,
+          "titulo": "Identificación de los principales componentes",
+          "texto": [
+            "Cada sistema tiene componentes característicos. En el motor: pistón, biela, cigüeñal y bujía. En la transmisión: embrague, caja de cambios, piñón, cadena y corona. En los frenos: palanca, bomba, pinza, pastillas y disco. En la suspensión: horquilla, amortiguador y resorte. En el sistema eléctrico: batería, bobina, regulador y arnés de cables.",
+            "En el simulador 3D puedes tocar cada pieza para ver su nombre, su función y qué ocurre si falta."
+          ],
+          "claves": [
+            "Saber a qué sistema pertenece cada pieza es el primer paso del diagnóstico.",
+            "Usa el simulador para explorar las piezas una por una."
+          ]
+        },
+        {
+          "orden": 4,
+          "titulo": "Función del motor",
+          "texto": [
+            "El motor transforma la energía química de la gasolina en movimiento. Dentro del cilindro, la mezcla de aire y combustible se quema, empuja al pistón y ese movimiento de sube y baja se convierte en giro gracias a la biela y al cigüeñal.",
+            "La Bajaj Pulsar NS200 del simulador tiene un motor monocilíndrico de cuatro tiempos de unos 200 cc, refrigerado por líquido. La cilindrada es el volumen total que recorre el pistón dentro del cilindro."
+          ],
+          "claves": [
+            "Energía química, calor y movimiento.",
+            "Pistón, biela y cigüeñal convierten el sube y baja en giro."
+          ]
+        },
+        {
+          "orden": 5,
+          "titulo": "Componentes básicos de la transmisión",
+          "texto": [
+            "La transmisión lleva la fuerza del motor hasta la rueda trasera. El embrague conecta y desconecta el motor de la caja de cambios; la caja ofrece varias marchas; y la cadena, que va del piñón delantero a la corona trasera, entrega el giro a la rueda.",
+            "Piñón, cadena y corona se desgastan juntos, por eso se suelen cambiar como un kit."
+          ],
+          "claves": [
+            "Recorrido de la fuerza: embrague, caja de cambios, piñón, cadena, corona y rueda.",
+            "El kit de arrastre (piñón, cadena y corona) se cambia completo."
+          ]
+        },
+        {
+          "orden": 6,
+          "titulo": "Sistema de frenos",
+          "texto": [
+            "Los frenos de disco detienen la moto por fricción: al apretar la palanca, la bomba envía líquido a presión hasta la pinza, y la pinza aprieta las pastillas contra el disco. Esa fricción convierte el movimiento en calor.",
+            "El freno delantero hace la mayor parte del frenado, porque al frenar el peso de la moto se traslada hacia adelante."
+          ],
+          "claves": [
+            "Palanca, bomba, líquido, pinza, pastillas y disco.",
+            "El freno delantero es el más importante."
+          ]
+        },
+        {
+          "orden": 7,
+          "titulo": "Suspensión",
+          "texto": [
+            "La suspensión absorbe las irregularidades del camino para que las ruedas no pierdan contacto con el suelo y el piloto vaya cómodo y seguro. Adelante trabaja la horquilla; atrás, el monoamortiguador con su resorte, montado sobre el basculante.",
+            "El resorte absorbe el golpe y el amortiguador controla el rebote para que la moto no siga saltando."
+          ],
+          "claves": [
+            "Resorte: absorbe el golpe. Amortiguador: frena el rebote.",
+            "Una suspensión en mal estado afecta la estabilidad y el frenado."
+          ]
+        },
+        {
+          "orden": 8,
+          "titulo": "Sistema eléctrico básico",
+          "texto": [
+            "La batería almacena la energía que necesitan el motor de arranque, la ECU y las luces con el motor apagado. Cuando el motor gira, el alternador genera corriente y el regulador-rectificador la ajusta a unos 12 V para cargar la batería y alimentar la moto.",
+            "Para encender la mezcla, la bobina eleva el voltaje y la bujía produce la chispa. El arnés de cables comunica todos estos componentes."
+          ],
+          "claves": [
+            "Batería, alternador y regulador forman el circuito de carga.",
+            "Bobina y bujía producen la chispa."
+          ]
+        },
+        {
+          "orden": 9,
+          "titulo": "Ruedas y neumáticos",
+          "texto": [
+            "Cada rueda está formada por el rin, el neumático, el buje y la válvula de aire. Los neumáticos son el único contacto de la moto con el suelo, por eso su presión y su desgaste afectan directamente el agarre y la frenada.",
+            "Los valores de presión los indica el fabricante; en la NS200 del simulador, por ejemplo, son 25 PSI adelante y 28 PSI atrás con un solo ocupante."
+          ],
+          "claves": [
+            "Revisa la presión con los neumáticos fríos.",
+            "Un neumático desgastado o mal inflado reduce el agarre."
+          ]
+        },
+        {
+          "orden": 10,
+          "titulo": "Conceptos fundamentales de mantenimiento",
+          "texto": [
+            "El mantenimiento preventivo son las revisiones y cambios programados que se hacen antes de que aparezca la falla; el correctivo es la reparación que se hace cuando algo ya falló. El preventivo es más barato y más seguro.",
+            "Revisiones básicas: nivel de aceite, presión de neumáticos, lubricación y holgura de la cadena, estado de frenos y luces. El manual del fabricante indica cada cuántos kilómetros se hace cada una."
+          ],
+          "claves": [
+            "Prevenir cuesta menos que corregir.",
+            "El manual del fabricante es la guía de referencia."
+          ]
+        }
+      ],
+      "actividades": [
+        {
+          "orden": 1,
+          "titulo": "Relaciona cada sistema con su función",
+          "tipo": "relacionar",
+          "instrucciones": "Elige la función que corresponde a cada sistema de la motocicleta.",
+          "items": [
+            {
+              "termino": "Motor",
+              "respuesta": "Convierte la energía del combustible en movimiento"
+            },
+            {
+              "termino": "Frenos",
+              "respuesta": "Detienen la moto por fricción"
+            },
+            {
+              "termino": "Suspensión",
+              "respuesta": "Absorbe las irregularidades del camino"
+            },
+            {
+              "termino": "Transmisión",
+              "respuesta": "Lleva la fuerza del motor a la rueda trasera"
+            },
+            {
+              "termino": "Sistema eléctrico",
+              "respuesta": "Genera la chispa y alimenta las luces"
+            },
+            {
+              "termino": "Ruedas y neumáticos",
+              "respuesta": "Mantienen el contacto con el suelo"
+            }
+          ]
+        },
+        {
+          "orden": 2,
+          "titulo": "¿A qué sistema pertenece cada pieza?",
+          "tipo": "relacionar",
+          "instrucciones": "Relaciona cada componente con el sistema al que pertenece.",
+          "items": [
+            {
+              "termino": "Pistón",
+              "respuesta": "Motor"
+            },
+            {
+              "termino": "Disco de freno",
+              "respuesta": "Frenos"
+            },
+            {
+              "termino": "Cadena",
+              "respuesta": "Transmisión"
+            },
+            {
+              "termino": "Batería",
+              "respuesta": "Sistema eléctrico"
+            },
+            {
+              "termino": "Amortiguador",
+              "respuesta": "Suspensión"
+            },
+            {
+              "termino": "Rin",
+              "respuesta": "Ruedas"
+            }
+          ]
+        }
+      ],
+      "preguntas": [
+        {
+          "orden": 1,
+          "tipo": "opcion",
+          "enunciado": "¿Cuál es la función principal del motor de una motocicleta?",
+          "explicacion": "El motor transforma la energía química de la gasolina en movimiento mediante la combustión dentro del cilindro.",
+          "opciones": [
+            {
+              "texto": "Convertir la energía del combustible en movimiento",
+              "correcta": true
+            },
+            {
+              "texto": "Absorber los golpes del camino",
+              "correcta": false
+            },
+            {
+              "texto": "Almacenar la energía eléctrica",
+              "correcta": false
+            },
+            {
+              "texto": "Detener la moto por fricción",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 2,
+          "tipo": "opcion",
+          "enunciado": "¿Cuál de estas piezas pertenece al sistema de transmisión?",
+          "explicacion": "La cadena lleva el giro del piñón delantero a la corona de la rueda trasera.",
+          "opciones": [
+            {
+              "texto": "Cadena",
+              "correcta": true
+            },
+            {
+              "texto": "Disco de freno",
+              "correcta": false
+            },
+            {
+              "texto": "Bujía",
+              "correcta": false
+            },
+            {
+              "texto": "Amortiguador",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 3,
+          "tipo": "vf",
+          "enunciado": "Verdadero o falso: el freno de disco frena la moto por fricción entre las pastillas y el disco.",
+          "explicacion": "Las pastillas se aprietan contra el disco y esa fricción convierte el movimiento en calor.",
+          "opciones": [
+            {
+              "texto": "Verdadero",
+              "correcta": true
+            },
+            {
+              "texto": "Falso",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 4,
+          "tipo": "opcion",
+          "enunciado": "¿Qué componente absorbe los golpes del terreno en la parte trasera de la moto?",
+          "explicacion": "El resorte absorbe el golpe y el amortiguador controla el rebote.",
+          "opciones": [
+            {
+              "texto": "El monoamortiguador con su resorte",
+              "correcta": true
+            },
+            {
+              "texto": "El disco de freno",
+              "correcta": false
+            },
+            {
+              "texto": "La cadena",
+              "correcta": false
+            },
+            {
+              "texto": "El regulador",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 5,
+          "tipo": "opcion",
+          "enunciado": "¿Qué pieza produce la chispa que enciende la mezcla de aire y combustible?",
+          "explicacion": "La bobina eleva el voltaje y la bujía produce la chispa dentro del cilindro.",
+          "opciones": [
+            {
+              "texto": "La bujía",
+              "correcta": true
+            },
+            {
+              "texto": "El filtro de aire",
+              "correcta": false
+            },
+            {
+              "texto": "El radiador",
+              "correcta": false
+            },
+            {
+              "texto": "La corona",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 6,
+          "tipo": "vf",
+          "enunciado": "Verdadero o falso: la presión de los neumáticos no influye en la seguridad al manejar.",
+          "explicacion": "La presión y el desgaste afectan directamente el agarre y la distancia de frenado.",
+          "opciones": [
+            {
+              "texto": "Verdadero",
+              "correcta": false
+            },
+            {
+              "texto": "Falso",
+              "correcta": true
+            }
+          ]
+        },
+        {
+          "orden": 7,
+          "tipo": "opcion",
+          "enunciado": "¿Qué componentes se encargan de cargar la batería mientras el motor funciona?",
+          "explicacion": "El alternador genera la corriente y el regulador-rectificador la ajusta a unos 12 V para cargar la batería.",
+          "opciones": [
+            {
+              "texto": "El alternador junto con el regulador-rectificador",
+              "correcta": true
+            },
+            {
+              "texto": "La bobina y la bujía",
+              "correcta": false
+            },
+            {
+              "texto": "El motor de arranque",
+              "correcta": false
+            },
+            {
+              "texto": "El faro y el piloto",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 8,
+          "tipo": "situacion",
+          "enunciado": "Un estudiante nota que la palanca del freno delantero queda muy blanda. ¿A qué sistema pertenece el problema?",
+          "explicacion": "La palanca, la bomba, las mangueras y la pinza forman el sistema de frenos.",
+          "opciones": [
+            {
+              "texto": "Frenos",
+              "correcta": true
+            },
+            {
+              "texto": "Suspensión",
+              "correcta": false
+            },
+            {
+              "texto": "Sistema eléctrico",
+              "correcta": false
+            },
+            {
+              "texto": "Transmisión",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 9,
+          "tipo": "opcion",
+          "enunciado": "¿Qué es el mantenimiento preventivo?",
+          "explicacion": "El preventivo evita fallas y sale más barato y más seguro que el correctivo.",
+          "opciones": [
+            {
+              "texto": "Revisiones y cambios programados antes de que aparezca la falla",
+              "correcta": true
+            },
+            {
+              "texto": "La reparación que se hace después de una avería",
+              "correcta": false
+            },
+            {
+              "texto": "Cambiar todas las piezas cada mes",
+              "correcta": false
+            },
+            {
+              "texto": "Lavar la moto",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 10,
+          "tipo": "opcion",
+          "enunciado": "¿Cómo se llama el aro metálico que sostiene el neumático?",
+          "explicacion": "El rin sostiene el neumático y transmite al suelo la fuerza de dirección y frenado.",
+          "opciones": [
+            {
+              "texto": "Rin",
+              "correcta": true
+            },
+            {
+              "texto": "Buje",
+              "correcta": false
+            },
+            {
+              "texto": "Disco",
+              "correcta": false
+            },
+            {
+              "texto": "Eje",
+              "correcta": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "nivel": "intermedio",
+      "nombre": "Sistemas mecánicos",
+      "descripcion": "Comprender cómo funcionan los sistemas mecánicos y eléctricos y cómo se relacionan sus componentes.",
+      "orden": 2,
+      "lecciones": [
+        {
+          "orden": 1,
+          "titulo": "Funcionamiento del motor de cuatro tiempos",
+          "texto": [
+            "El ciclo de cuatro tiempos tiene cuatro pasos: admisión (entra la mezcla de aire y combustible), compresión (el pistón sube y comprime la mezcla), explosión o expansión (la chispa de la bujía enciende la mezcla y empuja al pistón hacia abajo) y escape (el pistón sube y expulsa los gases quemados).",
+            "Para completar el ciclo el cigüeñal da dos vueltas y solo hay una explosión; por eso el motor aprovecha la inercia para mantener el giro."
+          ],
+          "claves": [
+            "Admisión, compresión, explosión y escape.",
+            "Dos vueltas del cigüeñal por ciclo completo."
+          ]
+        },
+        {
+          "orden": 2,
+          "titulo": "Relación entre pistón, biela y cigüeñal",
+          "texto": [
+            "El pistón sube y baja dentro del cilindro; la biela lo une con el cigüeñal; y el cigüeñal gira. Es un mecanismo que convierte un movimiento de vaivén en un movimiento circular, que es el que se necesita para mover la moto.",
+            "Si falta o falla una de estas tres piezas, el motor no puede funcionar: sin pistón no hay compresión, sin biela la fuerza no llega al cigüeñal y sin cigüeñal no hay giro de salida."
+          ],
+          "claves": [
+            "El pistón sube y baja; el cigüeñal gira; la biela los une.",
+            "Las tres piezas son imprescindibles."
+          ]
+        },
+        {
+          "orden": 3,
+          "titulo": "Sistema de alimentación",
+          "texto": [
+            "El sistema de alimentación lleva el combustible al motor en la cantidad correcta. El combustible sale del depósito, pasa por la bomba y llega al inyector (o al carburador en motos más antiguas), donde se mezcla con el aire limpio que entra por el filtro.",
+            "La ECU, o computadora del motor, controla cuánto combustible se inyecta según las condiciones de funcionamiento."
+          ],
+          "claves": [
+            "Depósito, bomba, inyector y cilindro.",
+            "El filtro de aire protege al motor de la suciedad."
+          ]
+        },
+        {
+          "orden": 4,
+          "titulo": "Admisión y escape",
+          "texto": [
+            "Las válvulas de admisión dejan entrar la mezcla al cilindro y las de escape dejan salir los gases quemados; ambas se abren y se cierran en el momento justo del ciclo. Los gases recorren el colector y el silenciador, que reduce el ruido y contiene el catalizador.",
+            "Si el escape se modifica o falta una parte, cambia la contrapresión: el motor pierde fuerza y la mezcla se desajusta."
+          ],
+          "claves": [
+            "Admisión: entra la mezcla. Escape: salen los gases.",
+            "Un escape incompleto le quita fuerza al motor."
+          ]
+        },
+        {
+          "orden": 5,
+          "titulo": "Sistema de transmisión",
+          "texto": [
+            "La caja de cambios tiene varias relaciones de transmisión (la NS200 del simulador tiene seis marchas). En las marchas cortas, como la primera, la moto tiene más fuerza y menos velocidad; en las marchas largas, como la sexta, tiene más velocidad y menos fuerza.",
+            "Además de la caja existe una relación final entre el piñón delantero y la corona trasera: una corona más grande da más fuerza, una más pequeña da más velocidad."
+          ],
+          "claves": [
+            "Marcha corta: más fuerza, menos velocidad.",
+            "Marcha larga: más velocidad, menos fuerza."
+          ]
+        },
+        {
+          "orden": 6,
+          "titulo": "Funcionamiento del embrague",
+          "texto": [
+            "El embrague está formado por discos de fricción y discos de acero apretados por resortes. Con la palanca suelta, los discos se pegan y transmiten la fuerza del motor a la caja; al apretar la palanca, los discos se separan y el motor queda desconectado.",
+            "Por eso se aprieta el embrague para cambiar de marcha: sin él se castigan los engranajes de la caja."
+          ],
+          "claves": [
+            "Palanca suelta: el motor mueve la caja. Palanca apretada: se desconectan.",
+            "Cambiar de marcha sin embrague daña la caja."
+          ]
+        },
+        {
+          "orden": 7,
+          "titulo": "Sistema de frenado",
+          "texto": [
+            "En un freno hidráulico, la fuerza de la mano se convierte en presión del líquido de frenos. El líquido no se comprime, así que esa presión llega hasta la pinza y empuja las pastillas contra el disco.",
+            "Si entra aire al circuito la palanca se siente esponjosa y frena menos; se corrige purgando el sistema. El ABS evita que la rueda se bloquee en frenadas fuertes."
+          ],
+          "claves": [
+            "El líquido transmite la fuerza de la palanca a la pinza.",
+            "El aire en el circuito vuelve esponjosa la palanca."
+          ]
+        },
+        {
+          "orden": 8,
+          "titulo": "Sistema eléctrico y encendido",
+          "texto": [
+            "El circuito de encendido sigue un orden: la batería entrega energía a la ECU, la ECU decide el momento de la chispa, la bobina eleva el voltaje y la bujía produce la chispa dentro del cilindro. El motor de arranque hace girar el cigüeñal para iniciar el funcionamiento.",
+            "Si falla cualquier eslabón de esta cadena, la moto no arranca."
+          ],
+          "claves": [
+            "Batería, ECU, bobina y bujía, en ese orden.",
+            "Un solo eslabón roto impide el arranque."
+          ]
+        },
+        {
+          "orden": 9,
+          "titulo": "Sistema de refrigeración",
+          "texto": [
+            "El motor produce mucho calor. El líquido refrigerante circula por el motor, absorbe calor y pasa por el radiador, donde el aire lo enfría; un ventilador ayuda cuando la moto va despacio. En la NS200 del simulador el ventilador arranca a 95 °C y se detiene a 90 °C.",
+            "La tapa del radiador mantiene la presión del sistema y el vaso de expansión guarda el exceso de líquido. Nunca se abre la tapa con el motor caliente: hay presión y puede salir líquido hirviendo."
+          ],
+          "claves": [
+            "Refrigerante, radiador, ventilador, tapa y vaso de expansión.",
+            "Nunca abras el radiador con el motor caliente."
+          ]
+        },
+        {
+          "orden": 10,
+          "titulo": "Identificación de problemas mecánicos comunes",
+          "texto": [
+            "Muchos síntomas tienen causas típicas. No arranca: batería, bujía, combustible o circuito de encendido. El motor gira pero la moto no avanza: cadena, piñón o embrague. Frena poco: líquido, pastillas o aire en el circuito. Se calienta: nivel de refrigerante, tapa o radiador.",
+            "Relacionar el síntoma con el sistema es el primer paso para encontrar la pieza responsable."
+          ],
+          "claves": [
+            "Síntoma, sistema y pieza: ese es el camino.",
+            "Empieza por las causas más simples y probables."
+          ]
+        }
+      ],
+      "actividades": [
+        {
+          "orden": 1,
+          "titulo": "Ordena los cuatro tiempos del motor",
+          "tipo": "ordenar",
+          "instrucciones": "Escribe el número de orden (1 a 4) de cada tiempo, empezando por el primero del ciclo.",
+          "items": [
+            {
+              "termino": "Admisión: entra la mezcla de aire y combustible",
+              "respuesta": "1"
+            },
+            {
+              "termino": "Compresión: el pistón sube y comprime la mezcla",
+              "respuesta": "2"
+            },
+            {
+              "termino": "Explosión: la chispa enciende la mezcla y empuja al pistón",
+              "respuesta": "3"
+            },
+            {
+              "termino": "Escape: salen los gases quemados",
+              "respuesta": "4"
+            }
+          ]
+        },
+        {
+          "orden": 2,
+          "titulo": "Del síntoma al sistema",
+          "tipo": "relacionar",
+          "instrucciones": "Elige el sistema que revisarías primero para cada síntoma.",
+          "items": [
+            {
+              "termino": "No arranca: no hay chispa",
+              "respuesta": "Sistema de encendido"
+            },
+            {
+              "termino": "El motor sube de revoluciones, pero la moto no avanza",
+              "respuesta": "Transmisión y embrague"
+            },
+            {
+              "termino": "La palanca de freno se siente esponjosa",
+              "respuesta": "Frenos hidráulicos"
+            },
+            {
+              "termino": "La temperatura del motor sube sin control",
+              "respuesta": "Refrigeración"
+            }
+          ]
+        }
+      ],
+      "preguntas": [
+        {
+          "orden": 1,
+          "tipo": "opcion",
+          "enunciado": "¿Cuál es el orden correcto de los cuatro tiempos del motor?",
+          "explicacion": "Entra la mezcla, se comprime, se enciende y empuja al pistón, y finalmente salen los gases.",
+          "opciones": [
+            {
+              "texto": "Admisión, compresión, explosión, escape",
+              "correcta": true
+            },
+            {
+              "texto": "Compresión, admisión, escape, explosión",
+              "correcta": false
+            },
+            {
+              "texto": "Admisión, explosión, compresión, escape",
+              "correcta": false
+            },
+            {
+              "texto": "Escape, admisión, explosión, compresión",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 2,
+          "tipo": "opcion",
+          "enunciado": "¿Cuántas vueltas da el cigüeñal en un ciclo completo de cuatro tiempos?",
+          "explicacion": "Cada tiempo corresponde a una carrera del pistón; cuatro carreras son dos vueltas del cigüeñal.",
+          "opciones": [
+            {
+              "texto": "Dos",
+              "correcta": true
+            },
+            {
+              "texto": "Una",
+              "correcta": false
+            },
+            {
+              "texto": "Cuatro",
+              "correcta": false
+            },
+            {
+              "texto": "Media",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 3,
+          "tipo": "opcion",
+          "enunciado": "¿Cuál es la función de la biela?",
+          "explicacion": "Sin la biela la fuerza de la explosión no llega al cigüeñal.",
+          "opciones": [
+            {
+              "texto": "Unir el pistón con el cigüeñal y convertir el vaivén en giro",
+              "correcta": true
+            },
+            {
+              "texto": "Encender la mezcla",
+              "correcta": false
+            },
+            {
+              "texto": "Enfriar el cilindro",
+              "correcta": false
+            },
+            {
+              "texto": "Regular el combustible",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 4,
+          "tipo": "vf",
+          "enunciado": "Verdadero o falso: al apretar la palanca del embrague, los discos de fricción y de acero se separan.",
+          "explicacion": "Al separarse los discos el motor queda desconectado de la caja de cambios.",
+          "opciones": [
+            {
+              "texto": "Verdadero",
+              "correcta": true
+            },
+            {
+              "texto": "Falso",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 5,
+          "tipo": "opcion",
+          "enunciado": "¿En qué orden llega la energía hasta producir la chispa?",
+          "explicacion": "La batería alimenta a la ECU, que decide el momento; la bobina eleva el voltaje y la bujía hace la chispa.",
+          "opciones": [
+            {
+              "texto": "Batería, ECU, bobina, bujía",
+              "correcta": true
+            },
+            {
+              "texto": "Bujía, bobina, ECU, batería",
+              "correcta": false
+            },
+            {
+              "texto": "ECU, batería, bujía, bobina",
+              "correcta": false
+            },
+            {
+              "texto": "Bobina, batería, bujía, ECU",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 6,
+          "tipo": "opcion",
+          "enunciado": "¿Qué ofrece una marcha corta, como la primera?",
+          "explicacion": "Las marchas cortas multiplican la fuerza a costa de la velocidad.",
+          "opciones": [
+            {
+              "texto": "Más fuerza y menos velocidad",
+              "correcta": true
+            },
+            {
+              "texto": "Más velocidad y menos fuerza",
+              "correcta": false
+            },
+            {
+              "texto": "Más velocidad y más fuerza",
+              "correcta": false
+            },
+            {
+              "texto": "Menos consumo siempre",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 7,
+          "tipo": "situacion",
+          "enunciado": "El motor gira normal, pero al soltar el embrague y acelerar la moto no avanza. ¿Qué sistema revisarías primero?",
+          "explicacion": "Si el motor funciona pero la fuerza no llega a la rueda, la interrupción está en la transmisión.",
+          "opciones": [
+            {
+              "texto": "Transmisión (embrague y cadena)",
+              "correcta": true
+            },
+            {
+              "texto": "Refrigeración",
+              "correcta": false
+            },
+            {
+              "texto": "Sistema de luces",
+              "correcta": false
+            },
+            {
+              "texto": "Suspensión delantera",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 8,
+          "tipo": "opcion",
+          "enunciado": "En un freno hidráulico, ¿qué transmite la fuerza de la palanca hasta la pinza?",
+          "explicacion": "El líquido no se comprime, por eso la presión llega completa a la pinza.",
+          "opciones": [
+            {
+              "texto": "El líquido de frenos a presión",
+              "correcta": true
+            },
+            {
+              "texto": "Un cable de acero",
+              "correcta": false
+            },
+            {
+              "texto": "El aire",
+              "correcta": false
+            },
+            {
+              "texto": "La cadena",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 9,
+          "tipo": "opcion",
+          "enunciado": "¿Por qué no se debe abrir la tapa del radiador con el motor caliente?",
+          "explicacion": "La presión y el vapor pueden causar quemaduras graves.",
+          "opciones": [
+            {
+              "texto": "El sistema está presurizado y puede salir líquido hirviendo",
+              "correcta": true
+            },
+            {
+              "texto": "Porque se daña la tapa",
+              "correcta": false
+            },
+            {
+              "texto": "Porque el motor se apaga",
+              "correcta": false
+            },
+            {
+              "texto": "No hay ningún motivo",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 10,
+          "tipo": "opcion",
+          "enunciado": "¿Qué válvulas permiten que la mezcla entre al cilindro?",
+          "explicacion": "Las de admisión dejan entrar la mezcla; las de escape dejan salir los gases quemados.",
+          "opciones": [
+            {
+              "texto": "Las válvulas de admisión",
+              "correcta": true
+            },
+            {
+              "texto": "Las válvulas de escape",
+              "correcta": false
+            },
+            {
+              "texto": "Las válvulas del neumático",
+              "correcta": false
+            },
+            {
+              "texto": "Las válvulas del radiador",
+              "correcta": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "nivel": "avanzado",
+      "nombre": "Diagnóstico y análisis",
+      "descripcion": "Integrar lo aprendido para analizar situaciones mecánicas, relacionar síntomas con componentes y proponer un diagnóstico.",
+      "orden": 3,
+      "lecciones": [
+        {
+          "orden": 1,
+          "titulo": "Relación entre los diferentes sistemas",
+          "texto": [
+            "Los sistemas de la moto no trabajan aislados. El sistema eléctrico alimenta la inyección y el encendido; la refrigeración protege al motor; la transmisión depende de que el motor entregue fuerza. Por eso un síntoma en un sistema puede tener su causa en otro.",
+            "Pensar en relaciones evita el error de cambiar una pieza que solo mostraba el síntoma."
+          ],
+          "claves": [
+            "Un síntoma puede venir de otro sistema.",
+            "Piensa siempre en qué depende de qué."
+          ]
+        },
+        {
+          "orden": 2,
+          "titulo": "Funcionamiento integrado del motor",
+          "texto": [
+            "Para funcionar, el motor necesita a la vez: aire, combustible, chispa, compresión, lubricación y refrigeración. Si falta cualquiera de estos elementos, el motor no arranca, pierde fuerza o se daña.",
+            "Por eso, ante una falla, conviene recorrer esta lista mentalmente y descartar una condición a la vez."
+          ],
+          "claves": [
+            "Aire, combustible, chispa y compresión producen la combustión.",
+            "Lubricación y refrigeración lo mantienen vivo."
+          ]
+        },
+        {
+          "orden": 3,
+          "titulo": "Análisis de situaciones mecánicas",
+          "texto": [
+            "Analizar una situación es reunir información antes de actuar: qué dice el cliente, cuándo aparece la falla (en frío, en caliente, al acelerar), qué se escucha, qué se ve y qué se siente. Cada dato descarta posibles causas.",
+            "Escribir los síntomas ayuda a no olvidarlos y a comparar antes y después de la reparación."
+          ],
+          "claves": [
+            "Observa, pregunta y prueba antes de desmontar.",
+            "Cada dato descarta causas posibles."
+          ]
+        },
+        {
+          "orden": 4,
+          "titulo": "Identificación de posibles causas de fallas",
+          "texto": [
+            "Con los síntomas se arma una lista de hipótesis ordenadas de la más simple y probable a la más compleja. Por ejemplo, si la moto no arranca, se revisa primero el combustible y la batería, y solo después los componentes internos del motor.",
+            "Una hipótesis se confirma o se descarta con una prueba concreta, no con una suposición."
+          ],
+          "claves": [
+            "Ordena las hipótesis de lo simple a lo complejo.",
+            "Confirma cada hipótesis con una prueba."
+          ]
+        },
+        {
+          "orden": 5,
+          "titulo": "Relación entre síntomas y componentes",
+          "texto": [
+            "Algunos ejemplos: el motor se apaga solo y las luces pierden fuerza, que apunta a la carga de la batería (regulador o alternador); la temperatura sube sin control, que apunta a la refrigeración (nivel, tapa o radiador); el motor sube de revoluciones pero la moto no avanza, que apunta a la transmisión (cadena, piñón o embrague).",
+            "Estas relaciones se aprenden entendiendo qué hace cada pieza, no memorizando listas."
+          ],
+          "claves": [
+            "Se apaga y pierde luz: sistema de carga.",
+            "Se calienta: refrigeración. Gira pero no avanza: transmisión."
+          ]
+        },
+        {
+          "orden": 6,
+          "titulo": "Comprensión de problemas del sistema eléctrico",
+          "texto": [
+            "Las fallas eléctricas más comunes son: batería descargada o con bornes flojos, regulador defectuoso que no carga la batería, bobina o bujía que no producen chispa y cables o conectores en mal estado. En una falla de carga, el motor funciona mientras la batería tenga energía y luego se apaga.",
+            "Un problema eléctrico casi nunca se arregla cambiando piezas al azar: se sigue el recorrido de la corriente."
+          ],
+          "claves": [
+            "Una batería que se agota con el motor encendido apunta al regulador o al alternador.",
+            "Sigue el recorrido de la corriente."
+          ]
+        },
+        {
+          "orden": 7,
+          "titulo": "Análisis de problemas de transmisión",
+          "texto": [
+            "Una cadena floja, seca o desgastada produce tirones y ruido; un embrague que patina hace que el motor suba de revoluciones sin que la moto acelere; una pieza faltante en el recorrido de la fuerza hace que el motor gire sin mover la rueda.",
+            "Para diagnosticar se sigue el recorrido de la fuerza, del motor a la rueda, y se busca dónde se interrumpe."
+          ],
+          "claves": [
+            "Busca dónde se interrumpe el recorrido de la fuerza.",
+            "Cadena, piñón y corona se revisan como conjunto."
+          ]
+        },
+        {
+          "orden": 8,
+          "titulo": "Interpretación de situaciones mecánicas complejas",
+          "texto": [
+            "A veces hay dos o más fallas a la vez, y los síntomas se mezclan. La estrategia es corregir una falla a la vez y verificar el resultado antes de pasar a la siguiente; así se sabe qué arregló cada intervención.",
+            "Si después de una reparación el síntoma sigue, la hipótesis era incorrecta o había otra causa: se vuelve a analizar."
+          ],
+          "claves": [
+            "Corrige una falla a la vez y verifica.",
+            "Si el síntoma sigue, vuelve a analizar."
+          ]
+        },
+        {
+          "orden": 9,
+          "titulo": "Identificación de componentes afectados",
+          "texto": [
+            "Una falla puede dañar otras piezas: una cadena floja desgasta el piñón y la corona, un motor que se sobrecalienta puede deformar la culata, una batería descargada a fondo se arruina. Identificar los componentes afectados evita que la falla vuelva a aparecer.",
+            "Al reparar, conviene revisar también las piezas relacionadas con la causa."
+          ],
+          "claves": [
+            "Una falla puede arrastrar a otras piezas.",
+            "Revisa las piezas relacionadas con la causa."
+          ]
+        },
+        {
+          "orden": 10,
+          "titulo": "Fundamentos del diagnóstico mecánico",
+          "texto": [
+            "El diagnóstico sigue un método: verificar el síntoma, hacer una inspección visual, formular hipótesis, probar o reparar la causa más probable y verificar que la falla desapareció. Cada paso se apoya en el anterior.",
+            "Este método es el que vas a aplicar en el desafío final del simulador."
+          ],
+          "claves": [
+            "Síntoma, inspección, hipótesis, prueba y verificación.",
+            "Verificar al final es parte de la reparación."
+          ]
+        }
+      ],
+      "actividades": [
+        {
+          "orden": 1,
+          "titulo": "Del síntoma al componente probable",
+          "tipo": "relacionar",
+          "instrucciones": "Elige el componente que sospecharías primero para cada síntoma.",
+          "items": [
+            {
+              "termino": "Se apaga sola a los pocos segundos y las luces pierden fuerza",
+              "respuesta": "Regulador-rectificador o batería"
+            },
+            {
+              "termino": "La temperatura sube y el motor se apaga",
+              "respuesta": "Tapa o nivel del radiador"
+            },
+            {
+              "termino": "Tirones y ruido metálico al acelerar",
+              "respuesta": "Cadena, piñón y corona"
+            },
+            {
+              "termino": "El motor sube de rpm pero la moto no acelera",
+              "respuesta": "Discos de fricción del embrague"
+            }
+          ]
+        },
+        {
+          "orden": 2,
+          "titulo": "Ordena el método de diagnóstico",
+          "tipo": "ordenar",
+          "instrucciones": "Escribe el número de orden (1 a 5) de cada paso del diagnóstico.",
+          "items": [
+            {
+              "termino": "Verificar y registrar el síntoma",
+              "respuesta": "1"
+            },
+            {
+              "termino": "Hacer una inspección visual",
+              "respuesta": "2"
+            },
+            {
+              "termino": "Formular hipótesis sobre la causa",
+              "respuesta": "3"
+            },
+            {
+              "termino": "Probar o reparar la causa más probable",
+              "respuesta": "4"
+            },
+            {
+              "termino": "Verificar que la falla desapareció",
+              "respuesta": "5"
+            }
+          ]
+        }
+      ],
+      "preguntas": [
+        {
+          "orden": 1,
+          "tipo": "situacion",
+          "enunciado": "Una moto arranca, pero se apaga sola a los pocos segundos y las luces pierden fuerza. ¿Cuál es la causa más probable?",
+          "explicacion": "Si la batería se agota con el motor funcionando, el circuito de carga no está cargando.",
+          "opciones": [
+            {
+              "texto": "La batería no se recarga (regulador o alternador)",
+              "correcta": true
+            },
+            {
+              "texto": "La cadena está floja",
+              "correcta": false
+            },
+            {
+              "texto": "Las pastillas están gastadas",
+              "correcta": false
+            },
+            {
+              "texto": "El neumático tiene poca presión",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 2,
+          "tipo": "situacion",
+          "enunciado": "El motor de arranque gira bien, pero no hay chispa en el cilindro. ¿Qué componentes revisarías?",
+          "explicacion": "La chispa depende del circuito de encendido: ECU, bobina y bujía.",
+          "opciones": [
+            {
+              "texto": "Bujía, bobina y ECU",
+              "correcta": true
+            },
+            {
+              "texto": "Radiador y ventilador",
+              "correcta": false
+            },
+            {
+              "texto": "Pinza y disco de freno",
+              "correcta": false
+            },
+            {
+              "texto": "Horquilla y amortiguador",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 3,
+          "tipo": "situacion",
+          "enunciado": "La temperatura del motor sube hasta que se apaga. ¿Qué revisarías primero?",
+          "explicacion": "Un sobrecalentamiento apunta al sistema de refrigeración.",
+          "opciones": [
+            {
+              "texto": "Nivel de refrigerante, tapa y radiador",
+              "correcta": true
+            },
+            {
+              "texto": "La cadena",
+              "correcta": false
+            },
+            {
+              "texto": "El filtro de aire",
+              "correcta": false
+            },
+            {
+              "texto": "Los espejos",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 4,
+          "tipo": "vf",
+          "enunciado": "Verdadero o falso: con dos fallas a la vez conviene corregir una, verificar el resultado y luego pasar a la siguiente.",
+          "explicacion": "Así se sabe qué arregló cada intervención y se evita mezclar causas.",
+          "opciones": [
+            {
+              "texto": "Verdadero",
+              "correcta": true
+            },
+            {
+              "texto": "Falso",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 5,
+          "tipo": "opcion",
+          "enunciado": "Una cadena muy floja y seca, si no se corrige, termina provocando:",
+          "explicacion": "Piñón, cadena y corona se desgastan juntos; una cadena en mal estado arrastra a los otros dos.",
+          "opciones": [
+            {
+              "texto": "Desgaste acelerado del piñón y la corona",
+              "correcta": true
+            },
+            {
+              "texto": "Que se llene el depósito",
+              "correcta": false
+            },
+            {
+              "texto": "Mayor presión en los neumáticos",
+              "correcta": false
+            },
+            {
+              "texto": "Que la batería cargue mejor",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 6,
+          "tipo": "situacion",
+          "enunciado": "Una moto no arranca, no se oye el motor de arranque y las luces no encienden. ¿Qué revisas primero?",
+          "explicacion": "Sin energía en la batería no funcionan ni el arranque ni las luces.",
+          "opciones": [
+            {
+              "texto": "La batería y sus bornes",
+              "correcta": true
+            },
+            {
+              "texto": "El silenciador",
+              "correcta": false
+            },
+            {
+              "texto": "El rin trasero",
+              "correcta": false
+            },
+            {
+              "texto": "La horquilla",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 7,
+          "tipo": "opcion",
+          "enunciado": "¿Cuál es el orden correcto del método de diagnóstico?",
+          "explicacion": "Cada paso se apoya en el anterior; verificar al final confirma que la falla desapareció.",
+          "opciones": [
+            {
+              "texto": "Verificar el síntoma, inspeccionar, formular hipótesis, probar o reparar, verificar el resultado",
+              "correcta": true
+            },
+            {
+              "texto": "Cambiar piezas, probar, preguntar al cliente, inspeccionar",
+              "correcta": false
+            },
+            {
+              "texto": "Reparar, inspeccionar, verificar el síntoma, formular hipótesis",
+              "correcta": false
+            },
+            {
+              "texto": "Formular hipótesis y reparar sin probar",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 8,
+          "tipo": "situacion",
+          "enunciado": "La palanca del freno delantero se siente esponjosa y frena menos de lo normal. ¿Cuál es la causa más probable?",
+          "explicacion": "El aire se comprime, a diferencia del líquido, y la presión no llega completa a la pinza.",
+          "opciones": [
+            {
+              "texto": "Aire en el circuito hidráulico",
+              "correcta": true
+            },
+            {
+              "texto": "Exceso de aire en el neumático",
+              "correcta": false
+            },
+            {
+              "texto": "Una bujía desgastada",
+              "correcta": false
+            },
+            {
+              "texto": "Cadena sin lubricar",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 9,
+          "tipo": "situacion",
+          "enunciado": "El motor sube de revoluciones pero la moto casi no acelera. ¿Qué componente sospechas?",
+          "explicacion": "Si el embrague patina, el motor gira sin transmitir toda la fuerza a la caja.",
+          "opciones": [
+            {
+              "texto": "Discos de fricción del embrague gastados",
+              "correcta": true
+            },
+            {
+              "texto": "Una direccional",
+              "correcta": false
+            },
+            {
+              "texto": "El espejo retrovisor",
+              "correcta": false
+            },
+            {
+              "texto": "La tapa del depósito",
+              "correcta": false
+            }
+          ]
+        },
+        {
+          "orden": 10,
+          "tipo": "situacion",
+          "enunciado": "Un técnico cambió una pieza y la moto sigue con el mismo síntoma. ¿Qué debe hacer?",
+          "explicacion": "Si el síntoma sigue, la hipótesis era incorrecta o hay otra causa; se vuelve a analizar.",
+          "opciones": [
+            {
+              "texto": "Volver a analizar: la pieza cambiada quizá no era la causa",
+              "correcta": true
+            },
+            {
+              "texto": "Cambiar otra pieza al azar",
+              "correcta": false
+            },
+            {
+              "texto": "Entregar la moto igual",
+              "correcta": false
+            },
+            {
+              "texto": "Cambiar todas las piezas del sistema",
+              "correcta": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

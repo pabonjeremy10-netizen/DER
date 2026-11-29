@@ -1,0 +1,47 @@
+/* login.css — pantalla de acceso: tacómetro + formulario, nada más */
+#view-login{background:radial-gradient(800px 480px at 30% 45%,var(--glow),transparent 62%),var(--bg)}
+#view-login.active{display:grid;place-items:center}
+.login-wrap{display:grid;grid-template-columns:auto minmax(320px,420px);gap:clamp(28px,7vw,96px);align-items:center;padding:clamp(16px,4vw,48px);width:100%;max-width:1040px}
+.gauge-box{width:clamp(200px,30vw,360px);cursor:pointer;justify-self:center}
+.gauge-box svg{display:block;width:100%;height:auto;filter:drop-shadow(0 0 32px rgba(255,77,79,.22));transition:filter .3s}
+.gauge-box:hover svg{filter:drop-shadow(0 0 54px rgba(255,77,79,.5))}
+.needle{transform-origin:150px 150px;transform-box:view-box;transform:rotate(135deg)}
+
+.card{position:relative;min-width:0;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:4px;padding:22px 28px 28px;box-shadow:0 30px 80px var(--shadow)}
+.card h1{font-size:2.4rem;line-height:1;font-weight:800;text-transform:uppercase;margin:10px 0 0}
+.linkbtn{background:none;border:0;padding:0;cursor:pointer;font:600 11px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.linkbtn:hover{color:var(--head)}
+.linkbtn.strong{color:var(--accent)}
+.card-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.card [data-panel] .field:first-child{margin-top:16px}
+.card .ok-msg{color:var(--ok)}
+.roles i{font-style:normal}
+.card .field{margin-top:11px}
+.card .field input,.card .field select{padding:9px 12px}
+.card .hint{margin-top:8px;font-size:13px}
+.card .error{margin:8px 0 4px}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.roles label{cursor:pointer;position:relative;min-width:0}
+.roles label+label{border-left:1px solid var(--line2)}
+.roles input{position:absolute;opacity:0;pointer-events:none}
+.roles span{display:grid;justify-items:center;gap:6px;padding:12px 2px 10px;font:600 12.5px/1.1 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);transition:color .2s,background .2s}
+.roles svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+.roles label:hover span{color:var(--head)}
+.roles label:hover svg{transform:translateY(-3px)}
+.roles input:checked+span{background:var(--accent);color:#fff}
+.roles input:focus-visible+span{outline:2px solid #fff;outline-offset:-4px}
+.pass{position:relative}
+.pass input{padding-right:78px}
+.pass button{position:absolute;right:6px;bottom:6px;height:32px;padding:0 10px;background:none;border:0;cursor:pointer;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pass button:hover{color:var(--head)}
+.error{min-height:1.5em;margin:12px 0 4px;color:var(--bad);font-size:14px}
+.card .btn.primary{width:100%;padding:13px;font-size:17px}
+.card .btn.primary.busy{pointer-events:none;opacity:.8}
+
+@media (max-width:760px){
+  .login-wrap{grid-template-columns:1fr;gap:18px}
+  .gauge-box{width:150px}
+  .card{padding:18px 18px 22px}
+  .card h1{font-size:2.1rem}
+}
+@media (max-width:420px){.roles span{font-size:11px;letter-spacing:.02em}}
