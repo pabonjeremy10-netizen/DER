@@ -232,7 +232,18 @@ async function cambiarActivo(id, activo, actor) {
    (tokeninfo) y si fue emitido para NUESTRA aplicación. Si el correo ya tiene cuenta, entra con ella;
    si no, se crea una cuenta de estudiante con una contraseña al azar (puede ponerse una después con
    «Recuperar contraseña» o desde «Mi cuenta»). */
-async function conGoogle(credencial, clienteId) {
+async function conGoogle(credencial, clienteId, registro = null) {
+  /* registro = null: viene de «Iniciar sesión» (solo entra si la cuenta ya existe).
+     registro = { tipo, clave, pregunta, respuesta, solicitud }: viene de «Crear cuenta». Se pide también una contraseña
+     para que después pueda entrar de las dos formas: con Google o con correo y contraseña. */
+  registro = registro && registro.tipo ? registro : null;
+  const tipo = registro && registro.tipo === "docente" ? "docente" : "estudiante";
+  let nota = null;
+  if (tipo === "docente") {                                          // el docente con Google también pasa por el administrador
+    nota = String(registro.solicitud || "").replace(/\s+/g, " ").trim();
+    if (nota.length < 5) throw error(400, "Cuéntale al administrador quién eres: institución, programa o materia que enseñas.");
+    if (nota.length > 300) throw error(400, "El mensaje para el administrador es demasiado largo (máximo 300 caracteres).");
+  }
   if (!clienteId) throw error(503, "El ingreso con Google no está configurado en este servidor.");
   credencial = String(credencial || "");
   if (credencial.length < 20 || credencial.length > 5000) throw error(400, "No llegó la respuesta de Google. Vuelve a intentarlo.");
@@ -249,12 +260,20 @@ async function conGoogle(credencial, clienteId) {
   if (!datos.email || !verificado) throw error(401, "Tu correo de Google no está verificado.");
   const correo = String(datos.email).trim().toLowerCase();
   let u = await uno(`${SELECT} WHERE u.correo = ?`, [correo]);
+  if (!u && !registro) throw error(404, "Ese correo de Google todavía no tiene cuenta en DER. Primero créala en «Crear cuenta».");
   if (!u) {
+    const claveHash = await bcrypt.hash(validarClave(registro.clave), COSTO);
+    const respuestaHash = await validarRecuperacion(registro.pregunta, registro.respuesta);
     const nombre = String(datos.name || correo.split("@")[0]).replace(/\s+/g, " ").trim().slice(0, 100) || "Estudiante";
-    const azar = require("crypto").randomBytes(24).toString("base64");
+    if (tipo === "docente") {                                        // queda como solicitud: no entra hasta que el administrador apruebe
+      await consultar(
+        `INSERT INTO usuarios (nombre, correo, clave, activo, id_rol, pregunta_seguridad, respuesta_hash, estado_cuenta, solicitud_nota) VALUES (?, ?, ?, 0, (SELECT id_rol FROM roles WHERE nombre = 'docente'), ?, ?, ?, ?)`,
+        [nombre, correo, claveHash, registro.pregunta, respuestaHash, PENDIENTE, nota]);
+      return { pendiente: true, nombre, correo };
+    }
     const r = await consultar(
-      `INSERT INTO usuarios (nombre, correo, clave, activo, id_rol, ultimo_acceso) VALUES (?, ?, ?, 1, (SELECT id_rol FROM roles WHERE nombre = 'estudiante'), UTC_TIMESTAMP())`,
-      [nombre, correo, await bcrypt.hash(azar, COSTO)]);
+      `INSERT INTO usuarios (nombre, correo, clave, activo, id_rol, pregunta_seguridad, respuesta_hash, ultimo_acceso) VALUES (?, ?, ?, 1, (SELECT id_rol FROM roles WHERE nombre = 'estudiante'), ?, ?, UTC_TIMESTAMP())`,
+      [nombre, correo, claveHash, registro.pregunta, respuestaHash]);
     u = await uno(`${SELECT} WHERE u.id_usuario = ?`, [r.insertId]);
     return { ...publico(u), nueva: true };
   }

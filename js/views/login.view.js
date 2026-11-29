@@ -177,7 +177,9 @@
       });
     },
 
-    /** Botón oficial de Google. La cuenta nueva entra como estudiante; si el correo ya existe, entra con su rol. */
+    /** Botones oficiales de Google, en «Iniciar sesión» y en «Crear cuenta».
+        - Iniciar sesión: si el correo ya tiene cuenta (estudiante, docente o admin) entra con su rol; si no, se crea de estudiante.
+        - Crear cuenta como estudiante: queda lista y entra. Como docente: queda como solicitud para el administrador. */
     async social(onSuccess) {
       const p = await App.Auth.proveedores();
       if (!p || !p.google) return;
@@ -186,22 +188,47 @@
         const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
         sc.onload = ok; sc.onerror = mal; document.head.appendChild(sc);
       });
-      try { await cargar(); } catch (e) { return; }                  // sin internet hacia Google: no se muestra
-      const caja = $("#social"), err = $("#social-error");
+      try { await cargar(); } catch (e) { return; }                  // sin conexión con Google: no se muestran
+      let desde = "login";                                           // qué botón se pulsó
       window.google.accounts.id.initialize({
         client_id: p.google, ux_mode: "popup", auto_select: false, cancel_on_tap_outside: true,
         callback: async (resp) => {
+          const enReg = desde === "registro", err = enReg ? $("#social-reg-error") : $("#social-error");
           err.textContent = "";
-          const r = await App.Auth.conGoogle(resp && resp.credential);
+          let datos = null;
+          if (enReg) {
+            const tipo = ($("input[name=reg-tipo]:checked") || {}).value || "estudiante";
+            datos = { tipo, solicitud: $("#reg-solicitud").value.trim(), clave: $("#reg-clave").value, pregunta: $("#reg-pregunta").value, respuesta: $("#reg-respuesta").value.trim() };
+            if (!datos.clave || !datos.pregunta || !datos.respuesta) { err.textContent = "Primero escribe arriba una contraseña y elige tu pregunta de seguridad: así también podrás entrar sin Google."; $(datos.clave ? (datos.pregunta ? "#reg-respuesta" : "#reg-pregunta") : "#reg-clave").focus(); return; }
+            if (tipo === "docente" && datos.solicitud.length < 5) { err.textContent = t("error.solicitud", "Cuéntale al administrador quién eres: institución y materia que enseñas."); $("#reg-solicitud").focus(); return; }
+          }
+          const r = await App.Auth.conGoogle(resp && resp.credential, datos);
           if (!r.ok) { err.textContent = r.error; return; }
+          if (r.pendiente) {                                         // docente nuevo: misma pantalla que el registro normal
+            $("#reg-form").reset(); this.tipoCuenta();
+            $("#sol-nombre").textContent = r.nombre; $("#sol-correo").textContent = r.correo;
+            $("#correo").value = r.correo;
+            const docente = $("input[name=rol][value=docente]"); if (docente) docente.checked = true;
+            return this.panel("solicitud");
+          }
           await aFondo();
           await onSuccess(r.user);
-          if (r.nueva && App.UI && App.UI.toast) App.UI.toast("Cuenta creada con tu correo de Google. Bienvenido(a).", "ok");
+          if (enReg) this.panel("login", true);
+              if (r.nueva && App.UI && App.UI.toast) App.UI.toast("Cuenta creada con tu correo de Google. ¡Bienvenido(a)!", "ok");
         }
       });
       const ancho = Math.min(360, Math.max(220, ($("#login-card").clientWidth || 320) - 48));
-      window.google.accounts.id.renderButton($("#google-btn"), { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", locale: "es", width: ancho, logo_alignment: "left" });
-      caja.hidden = false;
+      const opciones = (texto, origen) => ({ theme: "filled_black", size: "large", shape: "pill", text: texto, locale: "es", width: ancho, logo_alignment: "left",
+        click_listener: () => { desde = origen; } });
+      window.google.accounts.id.renderButton($("#google-btn"), opciones("continue_with", "login"));
+      $("#social").hidden = false;
+      /* El de «Crear cuenta» se dibuja cuando ese panel se ve por primera vez (oculto, Google lo dibuja mal) */
+      this._googleReg = () => {
+        if (this._googleRegListo) return; this._googleRegListo = true;
+        $("#social-reg").hidden = false;
+        window.google.accounts.id.renderButton($("#google-btn-reg"), opciones("signup_with", "registro"));
+      };
+      if (!$('#login-card [data-panel="registro"]').hidden) this._googleReg();
     },
 
     /** Crear cuenta: muestra lo propio de cada tipo (estudiante / docente). */
@@ -209,6 +236,7 @@
       const docente = ($("input[name=reg-tipo]:checked") || {}).value === "docente";
       $("#reg-solicitud-box").hidden = !docente;
       $("#reg-nota-doc").hidden = !docente; $("#reg-nota-est").hidden = docente;
+      if ($("#social-reg-doc")) $("#social-reg-doc").hidden = !docente;
       $("#reg-form button[type=submit]").textContent = docente ? t("reg.botonDoc", "Enviar solicitud") : t("reg.boton", "Crear mi cuenta");
       if (docente && App.Motion.on()) App.Motion.panel($("#reg-solicitud-box"));
     },
@@ -220,6 +248,7 @@
       $$("#login-card .error").forEach((p) => { p.textContent = ""; p.classList.remove("ok-msg"); });
       if (nombre !== "recuperar") reiniciarRecuperacion();
       const activo = $(`#login-card [data-panel="${nombre}"]`);
+      if (nombre === "registro" && this._googleReg) this._googleReg();
       if (!sinAnimar) { App.Motion.panel(activo); App.Gauge.set(0.4, { duration: 220 }); alRalenti(280); }
       const primero = $("input:not([type=radio])", activo);
       if (primero && !sinAnimar) primero.focus({ preventScroll: true });

@@ -43,7 +43,9 @@ r.post("/auth/login", limiteLogin, async (req, res) => {
 // Entrar con Google: el navegador pide el ID de cliente (público) y manda la credencial que le dio Google.
 r.get("/auth/proveedores", (_req, res) => res.json({ google: google.clienteId || null }));
 r.post("/auth/google", limiteLogin, async (req, res) => {
-  const u = await usuarios.conGoogle((req.body || {}).credencial, google.clienteId);
+  const b = req.body || {};
+  const u = await usuarios.conGoogle(b.credencial, google.clienteId, b.tipo ? { tipo: b.tipo, solicitud: b.solicitud, clave: b.clave, pregunta: b.pregunta, respuesta: b.respuesta } : null);
+  if (u.pendiente) return res.status(202).json({ pendiente: true, nombre: u.nombre, correo: u.correo });   // docente: espera al administrador
   res.json({ token: firmar(u), usuario: u, nueva: !!u.nueva });
 });
 r.get("/auth/me", autenticar, (req, res) => res.json({ usuario: req.usuario }));

@@ -110,6 +110,10 @@ Tiempo aproximado: 40 minutos la primera vez.
 4. Copia el **ID de cliente** (termina en `.apps.googleusercontent.com`).
 5. En Render → tu servicio → **Environment** agrega `GOOGLE_CLIENT_ID` con ese valor y guarda (se vuelve a publicar solo). En tu PC, ponlo en `backend\.env`.
 
-Listo: en el inicio de sesión aparece «Continuar con Google». Si el correo ya tiene cuenta, entra con su rol; si no, se crea una cuenta de **estudiante**. Los docentes se siguen aprobando como siempre.
+Listo: aparece «Registrarse con Google» en **Crear cuenta** y «Continuar con Google» en **Iniciar sesión**.
+- **Primero hay que registrarse.** Con Google, la persona llena solo contraseña y pregunta de seguridad; el nombre y el correo los pone Google.
+- Después entra como quiera: con Google o con su correo y contraseña. Quien se registró a mano también puede entrar con Google si es el mismo correo.
+- Docente: además escribe su institución y materia; queda como **solicitud** hasta que el administrador la apruebe.
+- Si alguien sin cuenta pulsa «Continuar con Google», le sale que primero debe crearla.
 
 **¿Y Facebook?** Facebook exige una app en developers.facebook.com, política de privacidad publicada y una revisión de Meta para pedir el correo a personas que no son del equipo. Se puede agregar después de forma parecida.

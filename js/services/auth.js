@@ -44,9 +44,11 @@
     },
 
     // Entrar con Google: credencial = el "ID token" que entrega el botón de Google.
-    async conGoogle(credencial) {
+    // registro (opcional): { tipo: "estudiante" | "docente", solicitud } cuando viene de «Crear cuenta».
+    async conGoogle(credencial, registro) {
       try {
-        const r = await App.Api.request("POST", "/auth/google", { credencial }, { sinRedireccion: true });
+        const r = await App.Api.request("POST", "/auth/google", Object.assign({ credencial }, registro || {}), { sinRedireccion: true });
+        if (r.pendiente) return { ok: true, pendiente: true, nombre: r.nombre, correo: r.correo };   // docente: espera al administrador
         App.Api.setToken(r.token);
         user = r.usuario;
         return { ok: true, user, nueva: !!r.nueva };

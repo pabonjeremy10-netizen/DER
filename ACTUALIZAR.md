@@ -22,7 +22,7 @@
 - **Portada y acceso separados:** la página guarda dónde estás (`#acceso`, `#registro`). Si recargas en el inicio de sesión, te quedas ahí.
 - **Gestión de usuarios:** el título del formulario cambia con el rol elegido (Agregar estudiante / docente / administrador).
 - **Tutor con historial:** pestaña «🕘 Historial» con todas tus preguntas y lo que respondió el tutor, con buscador y «Preguntar de nuevo sobre esto».
-- **Entrar con Google** (opcional): aparece el botón oficial si pones `GOOGLE_CLIENT_ID` en Render (ver DESPLIEGUE.md). Correo nuevo = cuenta de estudiante.
+- **Google** (opcional, con `GOOGLE_CLIENT_ID` en Render; ver DESPLIEGUE.md): primero se registra en **Crear cuenta** (con Google o a mano) y después entra como quiera, con Google o con correo y contraseña. El docente queda como solicitud hasta que el administrador la apruebe.
 - **Cambio de aceite:** tapón de drenaje con cabeza hexagonal, rosca e imán; arandelas de cobre con hueco (ya no «monedas»); filtro de papel plisado; tapa del filtro con orejas para los pernos y o-ring. Etiquetas que dicen qué es cada pieza en cada paso. Los tornillos que se quitan vuelan a una **bandeja magnética** a la vista, y de ahí salen al volver a ponerlos.
 - **Motor por dentro:** el gas del cilindro se ve encima del pistón (azul entra, ámbar se comprime, explosión naranja con luz, gris sale). Ya no se pinta todo el cilindro.
 - **Transmisión:** sin guardacadena; piñón y corona con dientes de verdad, ventanas de alivianado y tuercas.
