@@ -21,6 +21,17 @@ const PUNTOS = [
   [42, -124], [6, -148], [-48, -152], [-104, -140], [-150, -104], [-160, -52], [-136, -14], [-104, -1]
 ];
 
+/* Recta de arrancada: 1 km derecho para ir a fondo (0-100 km/h y 400 m), con una horquilla al final
+   para volver por la recta de regreso. Es un óvalo largo, así todo lo demás funciona igual. */
+const PUNTOS_RECTA = [
+  [-60, 0], [200, 0], [500, 0], [800, 0], [950, 0], [990, 0], [1030, -20], [1048, -52], [1030, -84], [990, -104],
+  [950, -104], [600, -104], [250, -104], [-60, -104], [-100, -104], [-140, -84], [-158, -52], [-140, -20], [-100, 0]
+];
+export const PISTAS = {
+  circuito: { puntos: PUNTOS, nombre: "Circuito de curvas" },
+  recta: { puntos: PUNTOS_RECTA, nombre: "Recta de arrancada" }
+};
+
 /* ---------- Curva cerrada Catmull-Rom centrípeta ---------- */
 function catmull(P, nSeg) {
   const n = P.length, out = [];
@@ -40,8 +51,8 @@ function catmull(P, nSeg) {
 }
 
 /* ---------- Pista: puntos cada metro con su dirección, normal y curvatura ---------- */
-export function crearPista(ds = 1) {
-  const fino = catmull(PUNTOS, 80);
+export function crearPista(ds = 1, tipo = "circuito") {
+  const fino = catmull((PISTAS[tipo] || PISTAS.circuito).puntos, 80);
   const acum = [0];
   for (let i = 1; i <= fino.length; i++) {
     const a = fino[i - 1], b = fino[i % fino.length];
@@ -72,7 +83,7 @@ export function crearPista(ds = 1) {
   /* Curvatura suavizada (para letreros y bordillos) */
   const curvS = new Float64Array(n);
   for (let i = 0; i < n; i++) { let s = 0; for (let k = -6; k <= 6; k++) s += curv[(i + k + n) % n]; curvS[i] = s / 13; }
-  const pista = { n, ds: paso, largo: n * paso, x, z, tx, tz, psi, curv, curvS, ancho: ANCHO };
+  const pista = { n, ds: paso, largo: n * paso, x, z, tx, tz, psi, curv, curvS, ancho: ANCHO, tipo: PISTAS[tipo] ? tipo : "circuito" };
   pista.curvas = buscarCurvas(pista);
   return pista;
 }
@@ -144,6 +155,26 @@ export function giroAuto(p, m, v, iCerca) {
 /* Velocidad máxima sugerida para una curva (inclinación cómoda de 32°), en km/h */
 export const velCurva = (radio) => Math.sqrt(G * radio * Math.tan(32 * Math.PI / 180)) * 3.6;
 
+/* Próxima curva cerrada: cuántos metros faltan para su entrada, a qué velocidad entrar (m/s)
+   y si ya hay que frenar. FRENADA: lo que frena la moto con el freno a fondo (m/s²), con margen. */
+export const FRENADA = 6.2;
+export function proximaCurva(p, i, v, alcance = 320) {
+  let mejor = null;
+  for (const c of p.curvas) {
+    if (c.radio > 70) continue;
+    const dIni = ((c.inicio - i + p.n) % p.n) * p.ds, dVer = ((c.vertice - i + p.n) % p.n) * p.ds;
+    const dentro = dVer < dIni;                                       // ya pasó la entrada: está en la curva
+    const d = dentro ? 0 : dIni;
+    if (d > alcance || (dentro && dVer > 60)) continue;
+    if (!mejor || d < mejor.dist) mejor = { dist: d, vRec: velCurva(c.radio) / 3.6, radio: c.radio, lado: c.lado, dentro };
+  }
+  if (!mejor) return null;
+  const vr = mejor.vRec, frenar = v > vr ? (v * v - vr * vr) / (2 * FRENADA) : 0;   // metros que necesita para bajar a vRec
+  mejor.margen = mejor.dist - frenar - v * 0.45;                                  // < 0: si no frena ya, no alcanza
+  mejor.nivel = v <= vr + 0.8 ? "ok" : mejor.margen < 0 ? "frena" : mejor.margen < v * 1.6 ? "prepara" : "info";
+  return mejor;
+}
+
 /* ---------- Escenografía: árboles, conos y letreros (siempre en el mismo lugar) ---------- */
 function azar(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -172,6 +203,11 @@ export function escenografia(p) {
     if (arboles.some((a) => (a.x - x) ** 2 + (a.z - z) ** 2 < 16)) continue;
     arboles.push({ x, z, alto: 5 + R() * 7, ancho: 0.8 + R() * 0.6, tipo: R() < 0.6 ? 0 : 1, giro: R() * Math.PI * 2, tono: R() });
   }
+  const marcas = [];
+  if (p.tipo === "recta") [100, 200, 300, 400, 500, 1000 - 60].forEach((m, k) => {   // carteles de distancia a la izquierda de la recta
+    const j = Math.round(m / p.ds) % p.n, [ax, az] = izquierda(p, j), off = ANCHO / 2 + 2.4;
+    marcas.push({ texto: k === 5 ? "FIN" : m + " m", j, x: p.x[j] + ax * off, z: p.z[j] + az * off, psi: p.psi[j], meta400: m === 400 });
+  });
   const conos = [], letreros = [];
   p.curvas.forEach((c) => {
     if (c.radio > 45) return;
@@ -194,7 +230,7 @@ export function escenografia(p) {
       letreros.push({ tipo: "flecha", lado, x: p.x[j] + ax * off, z: p.z[j] + az * off, psi: p.psi[j] });
     }
   });
-  return { arboles, conos, letreros, limites: L };
+  return { arboles, conos, letreros, marcas, limites: L };
 }
 
 /* ---------- Mallas como listas de números (las arma manejo.js con Three.js) ---------- */

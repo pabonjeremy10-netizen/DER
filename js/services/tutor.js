@@ -13,6 +13,9 @@
     // Devuelve { respuesta, restantes }. Si el servidor no deja (evaluación abierta, límite…), lanza un error con el motivo.
     preguntar: (mensaje, historial, contexto) => App.Api.post("/tutor/preguntar", { mensaje, historial, contexto }),
 
+    // Mis preguntas anteriores con su respuesta: [{ id, pregunta, respuesta, fecha, modulo, leccion }]
+    historial: () => App.Api.get("/tutor/historial"),
+
     // Docente: dudas recientes de los estudiantes
     dudas: () => App.Api.get("/tutor/dudas"),
 

@@ -202,14 +202,16 @@
         }
       }));
       $("#staff-body").addEventListener("click", alternar);
-      $("#n-rol").addEventListener("change", () => { $("#add-btn").textContent = "Agregar " + ROL_TXT[$("#n-rol").value].toLowerCase(); });
+      // El título y el botón del formulario siguen al rol elegido (estudiante, docente o administrador).
+      const rotuloRol = () => { const t = "Agregar " + ROL_TXT[$("#n-rol").value].toLowerCase(); $("#add-btn").textContent = t; $("#add-titulo").textContent = t; };
+      $("#n-rol").addEventListener("change", rotuloRol);
       $("#add-form").addEventListener("submit", guard(async (e) => {
         e.preventDefault();
         const form = e.target;
         const rol = user && user.rol === "admin" ? $("#n-rol").value : "estudiante";
         const r = await App.Users.addStudent({ nombre: $("#n-nombre").value, correo: $("#n-correo").value, clave: $("#n-clave").value, rol });
         if (!r.ok) return setMessage("#add-msg", r.error, true);
-        form.reset(); $("#add-btn").textContent = "Agregar estudiante"; await renderUsers();
+        form.reset(); rotuloRol(); await renderUsers();
         setMessage("#add-msg", ROL_TXT[rol] + " agregado: " + r.user.nombre + ".", false);
       }));
 

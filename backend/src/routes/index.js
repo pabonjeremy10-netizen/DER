@@ -5,6 +5,7 @@
 const { Router } = require("express");
 const rateLimit = require("express-rate-limit");
 const { autenticar, soloRol, requierePermiso, firmar } = require("../middleware/auth");
+const { google } = require("../config/env");
 const { validar, error } = require("../utils/http");
 const { consultar } = require("../db/pool");
 
@@ -38,6 +39,12 @@ const limiteLogin = rateLimit({
 r.post("/auth/login", limiteLogin, async (req, res) => {
   const u = await usuarios.iniciarSesion(req.body.correo, req.body.clave, req.body.rol);
   res.json({ token: firmar(u), usuario: u });
+});
+// Entrar con Google: el navegador pide el ID de cliente (público) y manda la credencial que le dio Google.
+r.get("/auth/proveedores", (_req, res) => res.json({ google: google.clienteId || null }));
+r.post("/auth/google", limiteLogin, async (req, res) => {
+  const u = await usuarios.conGoogle((req.body || {}).credencial, google.clienteId);
+  res.json({ token: firmar(u), usuario: u, nueva: !!u.nueva });
 });
 r.get("/auth/me", autenticar, (req, res) => res.json({ usuario: req.usuario }));
 
@@ -83,6 +90,7 @@ const limiteTutor = rateLimit({
 });
 r.get("/tutor/estado", async (req, res) => res.json(await tutor.estado(req.usuario)));
 r.post("/tutor/preguntar", limiteTutor, async (req, res) => res.json(await tutor.preguntar(req.usuario, req.body || {})));
+r.get("/tutor/historial", async (req, res) => res.json(await tutor.historial(req.usuario, req.query || {})));
 r.get("/tutor/dudas", requierePermiso("progreso.ver"), async (_req, res) => res.json(await tutor.dudas()));
 r.put("/ajustes/tutor", requierePermiso("ajustes.editar"), async (req, res) => res.json(await tutor.guardarAjustes(req.body || {})));
 

@@ -227,5 +227,42 @@ async function cambiarActivo(id, activo, actor) {
   return publico({ ...u, activo });
 }
 
-module.exports = { iniciarSesion, listar, crear, cambiarActivo, actualizar, registrar, preguntaDe, recuperar, miCuenta, actualizarMiCuenta, PREGUNTAS,
+/* ---------- Entrar con Google ----------
+   El navegador recibe de Google un "ID token" firmado; aquí se le pregunta a Google si es válido
+   (tokeninfo) y si fue emitido para NUESTRA aplicación. Si el correo ya tiene cuenta, entra con ella;
+   si no, se crea una cuenta de estudiante con una contraseña al azar (puede ponerse una después con
+   «Recuperar contraseña» o desde «Mi cuenta»). */
+async function conGoogle(credencial, clienteId) {
+  if (!clienteId) throw error(503, "El ingreso con Google no está configurado en este servidor.");
+  credencial = String(credencial || "");
+  if (credencial.length < 20 || credencial.length > 5000) throw error(400, "No llegó la respuesta de Google. Vuelve a intentarlo.");
+  let datos;
+  try {
+    const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(credencial), { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error("token");
+    datos = await r.json();
+  } catch (e) { throw error(401, "Google no confirmó tu identidad. Vuelve a intentarlo."); }
+  const emisorOk = ["accounts.google.com", "https://accounts.google.com"].includes(datos.iss);
+  const vigente = Number(datos.exp) * 1000 > Date.now();
+  const verificado = datos.email_verified === true || datos.email_verified === "true";
+  if (datos.aud !== clienteId || !emisorOk || !vigente) throw error(401, "El ingreso con Google no es válido para esta plataforma.");
+  if (!datos.email || !verificado) throw error(401, "Tu correo de Google no está verificado.");
+  const correo = String(datos.email).trim().toLowerCase();
+  let u = await uno(`${SELECT} WHERE u.correo = ?`, [correo]);
+  if (!u) {
+    const nombre = String(datos.name || correo.split("@")[0]).replace(/\s+/g, " ").trim().slice(0, 100) || "Estudiante";
+    const azar = require("crypto").randomBytes(24).toString("base64");
+    const r = await consultar(
+      `INSERT INTO usuarios (nombre, correo, clave, activo, id_rol, ultimo_acceso) VALUES (?, ?, ?, 1, (SELECT id_rol FROM roles WHERE nombre = 'estudiante'), UTC_TIMESTAMP())`,
+      [nombre, correo, await bcrypt.hash(azar, COSTO)]);
+    u = await uno(`${SELECT} WHERE u.id_usuario = ?`, [r.insertId]);
+    return { ...publico(u), nueva: true };
+  }
+  if (u.estadoCuenta === PENDIENTE) throw error(403, "Tu solicitud de cuenta docente todavía está esperando la aprobación del administrador.");
+  if (!u.activo) throw error(403, "Tu cuenta está desactivada. Habla con el administrador.");
+  await consultar("UPDATE usuarios SET ultimo_acceso = UTC_TIMESTAMP() WHERE id_usuario = ?", [u.id]);
+  return publico(u);
+}
+
+module.exports = { conGoogle, iniciarSesion, listar, crear, cambiarActivo, actualizar, registrar, preguntaDe, recuperar, miCuenta, actualizarMiCuenta, PREGUNTAS,
   solicitudes, aprobarSolicitud, rechazarSolicitud };

@@ -117,6 +117,9 @@
         });
       });
 
+      /* ----- Entrar con Google (solo si el servidor tiene GOOGLE_CLIENT_ID) ----- */
+      this.social(onSuccess);
+
       /* ----- Crear cuenta ----- */
       $("#reg-form").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -174,6 +177,33 @@
       });
     },
 
+    /** Botón oficial de Google. La cuenta nueva entra como estudiante; si el correo ya existe, entra con su rol. */
+    async social(onSuccess) {
+      const p = await App.Auth.proveedores();
+      if (!p || !p.google) return;
+      const cargar = () => new Promise((ok, mal) => {
+        if (window.google && window.google.accounts) return ok();
+        const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+        sc.onload = ok; sc.onerror = mal; document.head.appendChild(sc);
+      });
+      try { await cargar(); } catch (e) { return; }                  // sin internet hacia Google: no se muestra
+      const caja = $("#social"), err = $("#social-error");
+      window.google.accounts.id.initialize({
+        client_id: p.google, ux_mode: "popup", auto_select: false, cancel_on_tap_outside: true,
+        callback: async (resp) => {
+          err.textContent = "";
+          const r = await App.Auth.conGoogle(resp && resp.credential);
+          if (!r.ok) { err.textContent = r.error; return; }
+          await aFondo();
+          await onSuccess(r.user);
+          if (r.nueva && App.UI && App.UI.toast) App.UI.toast("Cuenta creada con tu correo de Google. Bienvenido(a).", "ok");
+        }
+      });
+      const ancho = Math.min(360, Math.max(220, ($("#login-card").clientWidth || 320) - 48));
+      window.google.accounts.id.renderButton($("#google-btn"), { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", locale: "es", width: ancho, logo_alignment: "left" });
+      caja.hidden = false;
+    },
+
     /** Crear cuenta: muestra lo propio de cada tipo (estudiante / docente). */
     tipoCuenta() {
       const docente = ($("input[name=reg-tipo]:checked") || {}).value === "docente";
@@ -186,6 +216,7 @@
     /** Muestra uno de los paneles de la tarjeta: "login" | "registro" | "solicitud" | "recuperar". */
     panel(nombre, sinAnimar) {
       $$("#login-card [data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== nombre; });
+      if (App.Ruta && !App.Auth.current() && !App.Views.Intro.isOpen()) App.Ruta.poner(nombre === "registro" || nombre === "recuperar" ? nombre : "acceso");
       $$("#login-card .error").forEach((p) => { p.textContent = ""; p.classList.remove("ok-msg"); });
       if (nombre !== "recuperar") reiniciarRecuperacion();
       const activo = $(`#login-card [data-panel="${nombre}"]`);

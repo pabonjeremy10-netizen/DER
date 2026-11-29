@@ -7,6 +7,16 @@
 
   const { $, $$ } = App.Utils;
 
+  // Dirección de la pantalla pública (#acceso, #registro, #recuperar). Así, al
+  // recargar, la página se queda donde estaba en vez de volver a la portada.
+  App.Ruta = {
+    poner(nombre) {
+      const destino = location.pathname + location.search + (nombre ? "#" + nombre : "");
+      if (destino !== location.pathname + location.search + location.hash) history.replaceState(null, "", destino);
+    },
+    actual: () => (location.hash || "").replace(/^#/, "")
+  };
+
   function show(view) {
     let nueva = null;
     $$(".view").forEach((v) => {
@@ -52,7 +62,18 @@
     App.Course.clear();
     App.Views.Login.reset();
     if (typeof mensaje === "string") App.Views.Login.setError(mensaje);
+    App.Ruta.poner("acceso");
     show("login");
+  }
+
+  // Sin sesión: si la dirección dice dónde estaba (#acceso, #registro…), se queda ahí; si no, portada.
+  function pantallaPublica() {
+    show("login");
+    const r = App.Ruta.actual();
+    if (r === "acceso" || r === "registro" || r === "recuperar") {
+      if (r !== "acceso") App.Views.Login.panel(r, true);
+      App.Views.Login.enter();
+    } else App.Views.Intro.open();
   }
 
   async function boot() {
@@ -78,7 +99,7 @@
     try {
       const user = await App.Auth.restore();                  // si ya hay sesión en esta pestaña, el servidor la confirma
       if (user) { await cargarDatos(user); await home(); }
-      else { show("login"); App.Views.Intro.open(); }          // sin sesión: primero la portada
+      else pantallaPublica();                                  // sin sesión: portada, o el acceso si ya estaba ahí
     } catch (e) {
       show("login");
       App.Views.Login.setError(e.message);                    // normalmente: no hay conexión con el servidor

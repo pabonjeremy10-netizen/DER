@@ -193,3 +193,72 @@ body.manejo-on .lectura, body.manejo-on #ws-tag, body.manejo-on #dz-root { displ
   .mj-t.mj-gas { height: 64px; }
 }
 @media (pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 520px) { .mj-t[data-t="embrague"] { font-size: 9.5px; letter-spacing: -.3px; } }
+
+/* ================= v25: tablero de juego, curva, semáforo y menú ================= */
+.mj-card { width: 250px; padding: 10px 12px; }
+.mj-card .mj-mis small { color: var(--accent, #ffb020); font-size: 12px; margin-right: 4px; }
+.mj-card .mj-pasos { margin-bottom: 8px; }
+.mj-flujo { opacity: .85; transform: scale(.92); }
+.mj-teclas { transition: opacity .6s; }
+.mj-teclas.oculto { opacity: 0; }
+/* Tacómetro redondo: el anillo se llena con las rpm (--rpm de 0 a 1) */
+.mj-tacom { --rpm: 0; position: relative; display: flex; align-items: center; gap: 14px; padding: 8px 18px 8px 8px; border-radius: 60px;
+  background: linear-gradient(180deg, rgba(14,16,20,.82), rgba(8,9,12,.88)); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.mj-anillo { width: 96px; height: 96px; border-radius: 50%; display: grid; place-content: center; text-align: center; position: relative;
+  background: conic-gradient(from 225deg, #5fd3a6 0turn, #ffb020 calc(var(--rpm) * .55turn), #ff5a3c calc(var(--rpm) * .75turn), rgba(255,255,255,.08) 0 .75turn, transparent 0); }
+.mj-anillo::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #0b0c10; box-shadow: inset 0 0 14px rgba(0,0,0,.8); }
+.mj-anillo b, .mj-anillo small { position: relative; }
+.mj-anillo b { font-family: var(--num, "Arial Narrow", sans-serif); font-size: 44px; line-height: .9; color: var(--accent, #ffb020); }
+.mj-anillo small { font-size: 10.5px; color: #aeb6c0; font-variant-numeric: tabular-nums; }
+.mj-tacom.rojo .mj-anillo b { color: #ff5a3c; }
+.mj-tacom .mj-vel b { font-size: 54px; }
+.mj-shift { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+  letter-spacing: .08em; background: #ff5a3c; color: #fff; opacity: 0; transition: opacity .1s; }
+.mj-shift.on { opacity: 1; animation: mjParpadeo .25s steps(2) infinite; }
+@keyframes mjParpadeo { 50% { opacity: .25; } }
+/* Aviso de curva: arriba al centro, grande */
+.mj-curva { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: center;
+  padding: 8px 18px 8px 12px; border-radius: 14px; background: rgba(10,11,14,.78); border: 2px solid rgba(255,255,255,.16); }
+.mj-curva[hidden] { display: none; }
+.mj-curva i { grid-row: span 2; font-style: normal; font-size: 38px; line-height: 1; color: #f2c230; }
+.mj-curva b { font-size: 24px; font-family: var(--num, "Arial Narrow", sans-serif); letter-spacing: .02em; }
+.mj-curva small { font-size: 12.5px; color: #cfd5dc; }
+.mj-curva.ok { border-color: var(--ok, #5fd3a6); }
+.mj-curva.ok i { color: var(--ok, #5fd3a6); }
+.mj-curva.prepara { border-color: #f2c230; }
+.mj-curva.frena { border-color: #ff3b2f; background: rgba(150,12,8,.85); animation: mjFrena .35s ease-in-out infinite alternate; }
+.mj-curva.frena i, .mj-curva.frena small { color: #fff; }
+.mj-curva.frena b { font-size: 30px; color: #fff; }
+@keyframes mjFrena { to { transform: translateX(-50%) scale(1.07); } }
+/* Semáforo y tiempos de la arrancada */
+.mj-drag { position: absolute; top: 64px; right: 14px; padding: 10px 12px; border-radius: 14px; background: rgba(10,11,14,.8); border: 1px solid rgba(255,255,255,.14); width: 230px; }
+.mj-drag[hidden] { display: none; }
+.mj-luces { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; }
+.mj-luces i { width: 26px; height: 26px; border-radius: 50%; background: #2a1d0c; border: 2px solid #111; box-shadow: inset 0 0 6px #000; }
+.mj-luces i.on { background: #ffb020; box-shadow: 0 0 16px #ffb020; }
+.mj-luces i.v { background: #0c2a18; }
+.mj-luces i.v.on { background: #3cff8f; box-shadow: 0 0 20px #3cff8f; }
+.mj-tiempos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center; }
+.mj-tiempos small { display: block; font-size: 10.5px; color: #8d96a1; text-transform: uppercase; letter-spacing: .06em; }
+.mj-tiempos b { font-family: var(--num, "Arial Narrow", sans-serif); font-size: 18px; font-variant-numeric: tabular-nums; }
+.mj-drag-msg { margin: 6px 0 0; font-size: 12.5px; text-align: center; color: #f2c230; font-weight: 700; }
+/* Menú para elegir pista */
+.mj-menu-card { width: min(520px, 94vw); display: grid; gap: 12px; padding: 20px; border-radius: 18px; background: rgba(14,16,20,.94); border: 1px solid rgba(255,255,255,.12); }
+.mj-menu-card h2 { margin: 0 0 4px; font-size: 20px; text-align: center; }
+.mj-op { pointer-events: auto; display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 12px; text-align: left; cursor: pointer;
+  padding: 14px; border-radius: 14px; border: 2px solid rgba(255,255,255,.12); background: linear-gradient(135deg, rgba(255,176,32,.12), rgba(255,255,255,.03)); color: inherit; }
+.mj-op:hover, .mj-op:focus-visible { border-color: var(--accent, #ffb020); transform: translateY(-1px); }
+.mj-op i { grid-row: span 2; font-style: normal; font-size: 40px; display: grid; place-items: center; }
+.mj-op b { font-size: 17px; }
+.mj-op span { font-size: 13px; color: #cfd5dc; }
+@media (max-width: 760px) {
+  .mj-card { width: 200px; }
+  .mj-anillo { width: 74px; height: 74px; }
+  .mj-anillo b { font-size: 34px; }
+  .mj-tacom .mj-vel b { font-size: 40px; }
+  .mj-flujo { display: none; }
+  .mj-curva { top: 52px; padding: 6px 12px 6px 8px; }
+  .mj-curva b { font-size: 19px; }
+  .mj-drag { top: auto; bottom: 250px; right: 8px; width: 190px; padding: 8px; }
+  .mj-luces i { width: 20px; height: 20px; }
+}

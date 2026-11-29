@@ -18,6 +18,7 @@
  * ================================================================== */
 import * as THREE from "three";
 import * as P from "./pista.js";
+import { crearPiloto } from "./piloto.js";
 
 const KMH = 3.6;
 const fmtT = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? "0" : ""}${s.toFixed(1)}`; };
@@ -27,10 +28,12 @@ export function crearManejo(ctx) {
   /* ctx: { scene, camera, controls, renderer, sim, CFG, flyTo(t,p,dur), setGear(g), toggleEngine(), flash(t), estado(),
             fx(), LS, IS_CHALLENGE, motoObjetos(), preparar(on, opts), app } */
   const { scene, sim } = ctx;
-  let activo = false, modo = "libre", opciones = {};
+  let activo = false, modo = "libre", opciones = {}, tipoPista = "circuito";
   let pista = null, mundo = null, recursos = null;
+  const mundos = {};                              // una escena por pista (se arma la primera vez que se usa)
+  let piloto = null;
   const moto = { x: 0, z: 0, psi: 0, incl: 0, u: 0, recorrido: 0 };
-  let iCerca = 0, lateral = 0, fueraVia = false, dirAuto = false, camI = 0, rayos = false;
+  let iCerca = 0, lateral = 0, fueraVia = false, dirAuto = false, camI = 0, curvaSig = null;
   const teclas = { izq: false, der: false, tIzq: false, tDer: false };
   let objetosMoto = [];
   let guardado = null;
@@ -95,7 +98,12 @@ export function crearManejo(ctx) {
     }
   }, [1, 1], false);
 
-  /* ---------------- Construcción del mundo (una sola vez) ---------------- */
+  const texMarca = (t) => lienzo(256, 128, (g, w, h) => {
+    g.fillStyle = t === "FIN" ? "#d8261e" : "#15171b"; g.fillRect(0, 0, w, h); g.fillStyle = "#f2c230"; g.fillRect(0, h - 12, w, 12);
+    g.fillStyle = "#fff"; g.font = "800 70px system-ui, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, w / 2, h / 2 - 4);
+  }, [1, 1], false);
+
+  /* ---------------- Construcción del mundo (una vez por pista) ---------------- */
   function geoDe(c, conNormal = true) {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(c.pos, 3));
@@ -122,16 +130,30 @@ export function crearManejo(ctx) {
     return g;
   }
 
-  function construir() {
-    pista = P.crearPista();
-    const deco = P.escenografia(pista), L = deco.limites;
-    mundo = new THREE.Group(); mundo.name = "Pista_Pruebas"; mundo.visible = false; scene.add(mundo);
+  function luces() {
+    if (recursos) return;
     recursos = { cielo: texCielo() };
+    /* Luz de exterior (cielo azul arriba, pasto abajo) y sol con sombra. La moto siempre está en el centro
+       de la escena, así la sombra solo se calcula en una caja pequeña alrededor de ella (barato). */
+    recursos.hemi = new THREE.HemisphereLight(0xdcecff, 0x4e5f3c, 0.95); recursos.hemi.visible = false; scene.add(recursos.hemi);
+    const sol = new THREE.DirectionalLight(0xfff1dc, 1.6); sol.position.set(-6, 14, 5); sol.visible = false;
+    sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02;
+    Object.assign(sol.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 40 });
+    sol.target.position.set(0, 0, 0); scene.add(sol.target); scene.add(sol);
+    recursos.sol = sol;
+  }
+  function construir(tipo) {
+    luces();
+    if (mundos[tipo]) { ({ pista, mundo } = mundos[tipo]); return; }
+    pista = P.crearPista(1, tipo);
+    const deco = P.escenografia(pista), L = deco.limites;
+    mundo = new THREE.Group(); mundo.name = "Pista_Pruebas_" + tipo; mundo.visible = false; scene.add(mundo);
+    const extension = Math.max(L.x1 - L.x0, L.z1 - L.z0);
 
     /* Pasto */
-    const tp = texPasto(); tp.repeat.set(1600 / 7, 1600 / 7);
-    const pasto = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tp, roughness: 1, metalness: 0 }));
-    pasto.position.set(L.cx, -0.08, L.cz);   // cada capa a su altura: sin parpadeo a lo lejos pasto.receiveShadow = true; mundo.add(pasto);
+    const lado = Math.max(1600, extension + 900), tp = texPasto(); tp.repeat.set(lado / 7, lado / 7);
+    const pasto = new THREE.Mesh(new THREE.PlaneGeometry(lado, lado).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tp, roughness: 1, metalness: 0 }));
+    pasto.position.set(L.cx, -0.08, L.cz); pasto.receiveShadow = true; mundo.add(pasto);   // cada capa a su altura: sin parpadeo a lo lejos
 
     /* Vía: asfalto con líneas (la textura se repite cada 10 m) */
     const via = new THREE.Mesh(geoDe(P.cinta(pista, P.ANCHO / 2, -P.ANCHO / 2, 0, 10)), new THREE.MeshStandardMaterial({ map: texAsfalto(), roughness: 0.92, metalness: 0 }));
@@ -205,16 +227,17 @@ export function crearManejo(ctx) {
     {
       const mat = new THREE.MeshStandardMaterial({ color: 0x6f8696, roughness: 1, flatShading: true });
       for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * Math.PI * 2 + rnd() * 0.2, r = 560 + rnd() * 120, h = 50 + rnd() * 90;
+        const a = (i / 18) * Math.PI * 2 + rnd() * 0.2, r = extension / 2 + 420 + rnd() * 120, h = 50 + rnd() * 90;
         const m = new THREE.Mesh(new THREE.ConeGeometry(90 + rnd() * 90, h, 6), mat);
         m.position.set(L.cx + Math.cos(a) * r, h / 2 - 2, L.cz + Math.sin(a) * r); m.rotation.y = rnd() * 3; mundo.add(m);
       }
     }
-    /* Luz de exterior (cielo azul arriba, pasto abajo) y sol suave */
-    recursos.hemi = new THREE.HemisphereLight(0xdcecff, 0x4e5f3c, 0.9); recursos.hemi.visible = false; scene.add(recursos.hemi);
-    recursos.sol = new THREE.DirectionalLight(0xfff1dc, 1.1); recursos.sol.position.set(-40, 80, 30); recursos.sol.visible = false; scene.add(recursos.sol);
-    recursos.curvas = pista.curvas.filter((c) => c.radio <= 45);
-    recursos.deco = deco;
+    /* Recta: carteles de distancia y una segunda línea a cuadros a los 400 m */
+    deco.marcas.forEach((m) => {
+      const g = cartel(texMarca(m.texto), 1.6, 0.8, 1.6); g.position.set(m.x, 0, m.z); g.rotation.y = m.psi; mundo.add(g);
+      if (m.meta400) mundo.add(new THREE.Mesh(geoDe(P.cinta(pista, P.ANCHO / 2, -P.ANCHO / 2, 0.004, 2, m.j, m.j + 2)), new THREE.MeshStandardMaterial({ map: texCuadros(), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
+    });
+    mundos[tipo] = { pista, mundo, curvas: pista.curvas.filter((c) => c.radio <= 45) };
   }
 
   /* ---------------- Interfaz ---------------- */
@@ -222,29 +245,33 @@ export function crearManejo(ctx) {
   ui.id = "manejo-ui"; ui.hidden = true;
   ui.innerHTML = `
     <div class="mj-top">
-      <div class="mj-tit"><b id="mj-titulo">Pista de pruebas</b><small id="mj-sub">Mini juego: mira cómo funciona la moto andando</small></div>
+      <div class="mj-tit"><b id="mj-titulo">Pista de pruebas</b><small id="mj-sub"></small></div>
       <div class="mj-acc">
+        <button class="mj-b" id="mj-pista" title="Elegir pista (P)">🗺️ <span>Pista</span></button>
         <button class="mj-b" id="mj-cam" title="Cambiar la cámara (C)">🎥 <span>Detrás</span></button>
-        <button class="mj-b" id="mj-rx" aria-pressed="false" title="Ver el motor por dentro mientras anda (I)">🔍 <span>Rayos X</span></button>
-        <button class="mj-b" id="mj-auto" aria-pressed="false" title="Dirección automática: la moto sigue la vía y tú manejas acelerador, embrague, marchas y freno (G)">🧭 <span>Dirección: tú</span></button>
+        <button class="mj-b" id="mj-auto" aria-pressed="false" title="Asistido: la moto gira sola, frena antes de las curvas y el embrague es automático. Pro: tú lo haces todo (G)">🧭 <span>Asistido</span></button>
         <button class="mj-b mj-salir" id="mj-salir" title="Salir de la pista (Esc)">✕ <span>Salir</span></button>
       </div>
     </div>
     <aside class="mj-card" id="mj-lista" aria-live="polite"></aside>
+    <div class="mj-curva" id="mj-curva" hidden><i id="mj-curva-flecha">↰</i><b id="mj-curva-txt"></b><small id="mj-curva-sub"></small></div>
+    <div class="mj-drag" id="mj-drag" hidden>
+      <div class="mj-luces" id="mj-luces"><i></i><i></i><i></i><i class="v"></i></div>
+      <div class="mj-tiempos"><span><small>0-100</small><b id="mj-t100">—</b></span><span><small>400 m</small><b id="mj-t400">—</b></span><span><small>a los 400</small><b id="mj-v400">—</b></span></div>
+      <p class="mj-drag-msg" id="mj-drag-msg"></p>
+    </div>
     <div class="mj-aviso" id="mj-aviso" role="status" hidden></div>
     <button class="mj-b mj-volver" id="mj-volver" hidden>↩ Volver a la vía</button>
     <div class="mj-hud">
       <div class="mj-flujo" id="mj-flujo" aria-label="Camino de la fuerza"></div>
-      <div class="mj-medidores">
-        <div class="mj-mar"><b id="mj-gear">N</b><small>marcha</small></div>
+      <div class="mj-tacom" id="mj-taco">
+        <div class="mj-anillo"><b id="mj-gear">N</b><small id="mj-rpm-txt">0 rpm</small></div>
         <div class="mj-vel"><b id="mj-kmh">0</b><small>km/h</small></div>
-        <div class="mj-rpm"><div class="mj-rpm-bar"><i id="mj-rpm-fill"></i></div><span><b id="mj-rpm">0</b> rpm</span>
-          <div class="mj-ciclo" id="mj-ciclo"><span>Admisión</span><span>Compresión</span><span>Explosión</span><span>Escape</span></div></div>
+        <span class="mj-shift" id="mj-shift">CAMBIA ▲</span>
       </div>
-      <p class="mj-estado" id="mj-estado"></p>
       <div class="mj-ind"><span id="mj-temp">🌡 85 °C</span><span id="mj-volt">🔋 12,6 V</span><span id="mj-incl">↔ 0°</span><span id="mj-vuelta">⏱ 0:00.0</span></div>
     </div>
-    <div class="mj-teclas"><kbd>E</kbd> motor · <kbd>W</kbd> acelera · <kbd>Espacio</kbd> frena · <kbd>Shift</kbd> embrague · <kbd>↑</kbd><kbd>↓</kbd> marchas · <kbd>A</kbd><kbd>D</kbd> giran · <kbd>C</kbd> cámara</div>
+    <div class="mj-teclas" id="mj-teclas"><kbd>E</kbd> motor · <kbd>W</kbd> gas · <kbd>Espacio</kbd> freno · <kbd>Shift</kbd> embrague · <kbd>↑</kbd><kbd>↓</kbd> marchas · <kbd>A</kbd><kbd>D</kbd> girar · <kbd>C</kbd> cámara · <kbd>R</kbd> reiniciar</div>
     <div class="mj-tactil" aria-label="Controles táctiles">
       <div class="mj-izq">
         <button class="mj-t" data-t="izq" aria-label="Girar a la izquierda">◀</button>
@@ -259,11 +286,18 @@ export function crearManejo(ctx) {
         <button class="mj-t mj-gas" data-t="gas">Gas</button>
       </div>
     </div>
+    <div class="mj-modal mj-menu" id="mj-menu" hidden>
+      <div class="mj-menu-card"><h2>Elige la pista</h2>
+        <button class="mj-op" data-pista="recta"><i>🏁</i><b>Recta de arrancada</b><span>Acelera a fondo: semáforo, 0-100 km/h y 400 m</span></button>
+        <button class="mj-op" data-pista="circuito"><i>🌀</i><b>Circuito de curvas</b><span>Frena antes de la curva, inclínate y haz tu mejor vuelta</span></button>
+      </div></div>
     <div class="mj-modal" id="mj-fin" hidden></div>`;
   (ctx.app || document.body).appendChild(ui);
   const $ = (s) => ui.querySelector(s);
-  const el = { gear: $("#mj-gear"), kmh: $("#mj-kmh"), rpm: $("#mj-rpm"), fill: $("#mj-rpm-fill"), ciclo: [...ui.querySelectorAll("#mj-ciclo span")], estado: $("#mj-estado"),
-    temp: $("#mj-temp"), volt: $("#mj-volt"), incl: $("#mj-incl"), vuelta: $("#mj-vuelta"), flujo: $("#mj-flujo"), lista: $("#mj-lista"), aviso: $("#mj-aviso"), fin: $("#mj-fin"), volver: $("#mj-volver") };
+  const el = { gear: $("#mj-gear"), kmh: $("#mj-kmh"), rpm: $("#mj-rpm-txt"), taco: $("#mj-taco"), shift: $("#mj-shift"),
+    temp: $("#mj-temp"), volt: $("#mj-volt"), incl: $("#mj-incl"), vuelta: $("#mj-vuelta"), flujo: $("#mj-flujo"), lista: $("#mj-lista"), aviso: $("#mj-aviso"), fin: $("#mj-fin"), volver: $("#mj-volver"),
+    curva: $("#mj-curva"), curvaTxt: $("#mj-curva-txt"), curvaSub: $("#mj-curva-sub"), curvaFl: $("#mj-curva-flecha"), drag: $("#mj-drag"), luces: [...ui.querySelectorAll("#mj-luces i")],
+    t100: $("#mj-t100"), t400: $("#mj-t400"), v400: $("#mj-v400"), dragMsg: $("#mj-drag-msg"), menu: $("#mj-menu"), teclas: $("#mj-teclas") };
 
   /* Avisos grandes en el centro (se van solos) */
   let avisoT = 0;
@@ -271,35 +305,89 @@ export function crearManejo(ctx) {
 
   /* ---------------- Cámaras ---------------- */
   const CAMARAS = [
-    { n: "Detrás", t: [1.1, 0.72, 0], p: [-3.4, 1.5, -0.7] },
-    { n: "Lado", t: [0.05, 0.45, 0], p: [0.15, 0.62, -2.5], rayos: true },
-    { n: "Motor", t: [0.05, 0.38, 0], p: [0.3, 0.55, -1.45], rayos: true },
-    { n: "Frente", t: [0, 0.6, 0], p: [2.6, 0.85, 0.9] }
+    { n: "Detrás", t: [1.4, 0.8, 0], p: [-3.6, 1.65, -0.55] },
+    { n: "Primera persona", fp: true, t: [6, 1.05, 0], p: [0.22, 1.47, 0] },
+    { n: "Lado", t: [0.05, 0.5, 0], p: [0.2, 0.75, -2.9] },
+    { n: "Frente", t: [0, 0.75, 0], p: [3.0, 0.95, 1.0] }
   ];
+  const ojo = new THREE.Vector3(), mira = new THREE.Vector3(), arriba = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   function ponerCamara(i, dur = 0.9) {
     camI = (i + CAMARAS.length) % CAMARAS.length; const c = CAMARAS[camI];
-    ctx.flyTo(new THREE.Vector3(...c.t), new THREE.Vector3(...c.p), dur);
+    ctx.controls.enabled = !c.fp;                                   // en primera persona la cámara va pegada al casco
+    if (piloto) piloto.userData.verCasco(!c.fp);
+    if (!c.fp) ctx.flyTo(new THREE.Vector3(...c.t), new THREE.Vector3(...c.p), dur);
     $("#mj-cam span").textContent = c.n;
-    if (c.rayos && !rayos) ponerRayos(true);
   }
-  function ponerRayos(on) { rayos = on; ctx.rayosX(on); const b = $("#mj-rx"); b.setAttribute("aria-pressed", String(on)); b.classList.toggle("on", on); }
+  /* Primera persona: se llama justo antes de dibujar (después de los controles de órbita) */
+  function camara() {
+    if (!activo || !CAMARAS[camI].fp) return;
+    const cam = ctx.camera, c = CAMARAS[camI];
+    pivote.updateMatrixWorld();
+    ojo.set(...c.p); pivote.localToWorld(ojo);
+    mira.set(...c.t); pivote.localToWorld(mira);
+    arriba.copy(Y).applyQuaternion(pivote.quaternion);
+    cam.position.copy(ojo); const up0 = cam.up.clone(); cam.up.copy(arriba); cam.lookAt(mira); cam.up.copy(up0);
+    ctx.controls.target.copy(mira);
+  }
   function ponerAuto(on) {
-    dirAuto = on; const b = $("#mj-auto"); b.setAttribute("aria-pressed", String(on)); b.classList.toggle("on", on);
-    b.querySelector("span").textContent = on ? "Dirección: automática" : "Dirección: tú";
+    dirAuto = on; sim.embragueAuto = on;
+    const b = $("#mj-auto"); b.setAttribute("aria-pressed", String(on)); b.classList.toggle("on", on);
+    b.querySelector("span").textContent = on ? "Asistido" : "Pro";
+    b.firstChild.textContent = on ? "🧭 " : "🏍️ ";
+    if (!on) sim.frenoAsist = 0;
     try { ctx.LS.set("manejoAuto", on); } catch (e) { /* nada */ }
   }
 
   /* ---------------- Misiones del mini juego ---------------- */
   const MISIONES = [
-    { t: "Enciende el motor", a: "Tecla E o el botón ⏻. El motor de arranque hace girar el cigüeñal hasta que hay compresión y chispa.", ok: () => sim.on },
-    { t: "Aprieta el embrague y mete primera", a: "Mantén Shift (embrague) y pulsa ↑. Con el embrague apretado el motor queda separado de la caja: por eso la marcha entra suave.", ok: () => sim.gear >= 1 },
-    { t: "Suelta el embrague y acelera suave", a: "Suelta Shift y mantén W. El embrague patina un momento hasta que el motor y la rueda giran a la par.", ok: () => sim.v > 3 },
-    { t: "Sube hasta tercera", a: "Cuando pase de 7.000 rpm: Shift + ↑. Marcha corta = más fuerza; marcha larga = más velocidad con menos rpm.", ok: () => sim.gear >= 3 && sim.v > 6 },
-    { t: "Llega a 60 km/h", a: "Sigue subiendo de marcha en la recta. Prueba la cámara «Lado» (C): verás la cadena moviendo la rueda y el pistón por dentro.", ok: () => sim.v * KMH >= 60 },
-    { t: "Frena antes de una curva cerrada", a: "Frena (Espacio) en la recta, entre las tablas 100 y 50, y entra a la velocidad del letrero redondo. En la curva la moto se inclina más cuanto más rápido vas.", ok: () => juego.curvasBien >= 1 },
-    { t: "Completa una vuelta", a: "Sigue la vía hasta la meta. Si te sales, el pasto frena la moto.", ok: () => juego.vueltas >= 1 }
+    { t: "Enciende el motor", a: "E o ⏻", ok: () => sim.on },
+    { t: "Mete primera", a: "Embrague (Shift) + ↑", ok: () => sim.gear >= 1 },
+    { t: "Arranca suave", a: "Suelta el embrague mientras das gas (W)", ok: () => sim.v > 3 },
+    { t: "Sube a tercera", a: "Cambia cerca de 8.000 rpm", ok: () => sim.gear >= 3 && sim.v > 6 },
+    { t: "Llega a 60 km/h", a: "Sigue subiendo de marcha", ok: () => sim.v * KMH >= 60 },
+    { t: "Frena antes de la curva", a: "Entra a la velocidad del letrero", ok: () => juego.curvasBien >= 1 },
+    { t: "Completa una vuelta", a: "Cruza la meta", ok: () => juego.vueltas >= 1 }
   ];
   const juego = { mision: 0, vueltas: 0, curvasBien: 0, tVuelta: 0, corriendo: false, mejor: 0, mitad: false, prevI: 0 };
+
+  /* ---------------- Recta de arrancada (semáforo, 0-100 y 400 m) ---------------- */
+  const drag = { fase: "espera", t: 0, luz: 0, inicio: 0, t100: 0, t400: 0, v400: 0, mejor400: 0, falsa: false };
+  function dragReiniciar(msg) {
+    Object.assign(drag, { fase: "espera", t: 0, luz: 0, t100: 0, t400: 0, v400: 0, falsa: false });
+    el.t100.textContent = el.t400.textContent = el.v400.textContent = "—";
+    el.luces.forEach((l) => l.classList.remove("on"));
+    el.dragMsg.textContent = msg || "Enciende, mete primera y quédate quieto en la línea";
+  }
+  function dragTick(dt) {
+    const v = sim.v, enLinea = v < 0.3 && iCerca < 4;
+    if (drag.fase === "espera") {
+      if (enLinea && sim.on && sim.gear >= 1) { drag.fase = "luces"; drag.luz = 0; drag.t = 0; el.dragMsg.textContent = "Atento al verde…"; }
+      return;
+    }
+    if (drag.fase === "luces") {
+      drag.t += dt;
+      const n = Math.min(4, Math.floor(drag.t / 0.7));
+      if (n !== drag.luz) { drag.luz = n; el.luces.forEach((l, k) => l.classList.toggle("on", k < n && (n < 4 ? k < 3 : k === 3))); try { ctx.sfx && ctx.sfx(n >= 4 ? "logro" : "encaje"); } catch (e) { /* nada */ } }
+      if (v > 0.6 && drag.luz < 4) { aviso("🚫 Salida en falso: arrancaste antes del verde", "mal", 2.6); drag.fase = "fin"; drag.falsa = true; el.dragMsg.textContent = "Salida en falso. Pulsa R para volver a la línea"; return; }
+      if (drag.luz >= 4) { drag.fase = "corre"; drag.t = 0; el.dragMsg.textContent = "¡A FONDO!"; }
+      else if (sim.gear === 0 || !sim.on) { dragReiniciar(); }
+      return;
+    }
+    if (drag.fase === "corre") {
+      drag.t += dt;
+      const metros = iCerca * pista.ds;
+      if (!drag.t100 && v * KMH >= 100) { drag.t100 = drag.t; el.t100.textContent = drag.t100.toFixed(2) + " s"; }
+      if (metros >= 400 && metros < 600) {
+        drag.t400 = drag.t; drag.v400 = v * KMH; drag.fase = "fin";
+        el.t400.textContent = drag.t400.toFixed(2) + " s"; el.v400.textContent = Math.round(drag.v400) + " km/h";
+        const record = !drag.mejor400 || drag.t400 < drag.mejor400;
+        if (record) { drag.mejor400 = drag.t400; try { ctx.LS.set("manejoMejor400", drag.t400); } catch (e) { /* nada */ } }
+        aviso(`🏁 400 m en ${drag.t400.toFixed(2)} s${record ? " · ¡RÉCORD!" : ""}`, "ok", 3.5);
+        el.dragMsg.textContent = "Frena antes de la curva. R: volver a la línea";
+        pintarLista();
+      } else el.t400.textContent = drag.t.toFixed(1) + " s";
+    }
+  }
 
   /* ---------------- Prueba de manejo (después de un arreglo) ---------------- */
   let prueba = null;
@@ -397,16 +485,20 @@ export function crearManejo(ctx) {
     if (modo === "prueba" && prueba) {
       const hechos = prueba.items.filter((x) => x.estado === "ok").length;
       el.lista.innerHTML = `<h3>Prueba de manejo <small>${hechos}/${prueba.items.length}</small></h3>
-        <p class="mj-intro">${esc(opciones.titulo ? "Después de: " + opciones.titulo + ". " : "")}Rueda la moto como lo harías al entregarla: la lista se marca sola con lo que pasa de verdad.</p>
+        <p class="mj-intro">${esc(opciones.titulo ? "Después de " + opciones.titulo + ". " : "")}Rueda la moto: la lista se marca sola.</p>
         <ul>${prueba.items.map((x) => `<li class="${x.estado}"><i>${x.estado === "ok" ? "✔" : x.estado === "mal" ? "✘" : "○"}</i><span>${esc(x.t)}${x.id === "recorrido" && x.estado === "pend" ? ` <small>${Math.round(prueba.metros)} m</small>` : ""}${x.nota && x.estado === "ok" ? ` <small>${esc(x.nota)}</small>` : ""}</span></li>`).join("")}</ul>`;
+      return;
+    }
+    if (tipoPista === "recta") {
+      el.lista.innerHTML = `<h3>Arrancada</h3><p class="mj-ayuda">Detente en la línea, mete primera y espera la luz verde. ¡A fondo hasta los 400 m!</p>
+        ${drag.mejor400 ? `<p class="mj-mis">Récord 400 m: ${drag.mejor400.toFixed(2)} s</p>` : ""}`;
       return;
     }
     const m = MISIONES[juego.mision];
     el.lista.innerHTML = m
-      ? `<h3>Misión ${juego.mision + 1} de ${MISIONES.length}</h3><p class="mj-mis">${esc(m.t)}</p><p class="mj-ayuda">${esc(m.a)}</p>
-         <div class="mj-pasos">${MISIONES.map((_, k) => `<i class="${k < juego.mision ? "ok" : k === juego.mision ? "now" : ""}"></i>`).join("")}</div>`
-      : `<h3>¡Misiones completas!</h3><p class="mj-ayuda">Ahora haz tu mejor vuelta. Cambia de cámara (C) y mira la cadena, el embrague y el pistón mientras la moto anda.</p>
-         <p class="mj-mis">Vueltas: ${juego.vueltas}${juego.mejor ? ` · Mejor: ${fmtT(juego.mejor)}` : ""}</p>`;
+      ? `<div class="mj-pasos">${MISIONES.map((_, k) => `<i class="${k < juego.mision ? "ok" : k === juego.mision ? "now" : ""}"></i>`).join("")}</div>
+         <p class="mj-mis"><small>${juego.mision + 1}/${MISIONES.length}</small> ${esc(m.t)}</p><p class="mj-ayuda">${esc(m.a)}</p>`
+      : `<p class="mj-mis">🏁 Vueltas: ${juego.vueltas}${juego.mejor ? ` · Mejor: ${fmtT(juego.mejor)}` : ""}</p>`;
   }
   function revisarMisiones() {
     const m = MISIONES[juego.mision]; if (!m) return;
@@ -440,13 +532,14 @@ export function crearManejo(ctx) {
     const k = e.key.toLowerCase();
     if (e.target && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
     const bloquear = () => { e.stopImmediatePropagation(); };
-    if (k === "escape") { bloquear(); if (!el.fin.hidden) { el.fin.hidden = true; return; } salir(); return; }
+    if (k === "escape") { bloquear(); if (!el.menu.hidden) { el.menu.hidden = true; return; } if (!el.fin.hidden) { el.fin.hidden = true; return; } salir(); return; }
     if (k === "a" || k === "arrowleft") { teclas.izq = true; bloquear(); e.preventDefault(); return; }
     if (k === "d" || k === "arrowright") { teclas.der = true; bloquear(); e.preventDefault(); return; }
-    if (e.repeat) { if (["c", "i", "g"].includes(k)) bloquear(); return; }
+    if (e.repeat) { if (["c", "g", "p", "r"].includes(k)) bloquear(); return; }
     if (k === "c") { bloquear(); ponerCamara(camI + 1); return; }
-    if (k === "i") { bloquear(); ponerRayos(!rayos); return; }
     if (k === "g") { bloquear(); ponerAuto(!dirAuto); return; }
+    if (k === "p" && modo !== "prueba") { bloquear(); abrirMenu(); return; }
+    if (k === "r") { bloquear(); reiniciarPosicion(); return; }
     if (k === "e" && prueba) prueba.intentoMotor = true;
     if ((k === "arrowup" || k === "arrowdown") && prueba) prueba.intentoMarcha = true;
     if (["w", " ", "shift", "arrowup", "arrowdown", "e", "m"].includes(k)) return;   // los maneja el simulador
@@ -481,10 +574,34 @@ export function crearManejo(ctx) {
     b.addEventListener("contextmenu", (e) => e.preventDefault());
   });
   $("#mj-cam").addEventListener("click", () => ponerCamara(camI + 1));
-  $("#mj-rx").addEventListener("click", () => ponerRayos(!rayos));
+  $("#mj-pista").addEventListener("click", () => abrirMenu());
+  el.menu.addEventListener("click", (e) => { const b = e.target.closest("[data-pista]"); if (b) elegirPista(b.dataset.pista); else if (e.target === el.menu) el.menu.hidden = true; });
   $("#mj-auto").addEventListener("click", () => ponerAuto(!dirAuto));
   $("#mj-salir").addEventListener("click", () => salir());
   el.volver.addEventListener("click", () => volverAVia());
+
+  /* ---------------- Elegir pista ---------------- */
+  function abrirMenu() { el.menu.hidden = false; }
+  function reiniciarPosicion() {
+    sim.v = 0; sim.frenoAsist = 0;
+    colocarEn(tipoPista === "recta" ? 0 : pista.n - 14);
+    juego.corriendo = false; juego.tVuelta = 0; juego.mitad = false;
+    if (tipoPista === "recta") dragReiniciar();
+    aplicarMundo();
+  }
+  function elegirPista(tipo) {
+    el.menu.hidden = true;
+    if (mundo) mundo.visible = false;
+    tipoPista = P.PISTAS[tipo] ? tipo : "circuito";
+    try { ctx.LS.set("manejoPista", tipoPista); } catch (e) { /* nada */ }
+    construir(tipoPista);
+    mundo.visible = true;
+    el.drag.hidden = tipoPista !== "recta";
+    $("#mj-titulo").textContent = modo === "prueba" ? "Prueba de manejo" : P.PISTAS[tipoPista].nombre;
+    $("#mj-sub").textContent = modo === "prueba" ? "¿Funcionó el arreglo?" : tipoPista === "recta" ? "0-100 km/h y 400 m" : "Misiones y vueltas";
+    reiniciarPosicion();
+    pintarLista();
+  }
 
   /* ---------------- Mover la moto y el mundo ---------------- */
   function colocarEn(i, adelanto = 0) {
@@ -495,6 +612,7 @@ export function crearManejo(ctx) {
   function volverAVia() {
     const c = P.cercano(pista, moto.x, moto.z, -1);
     colocarEn(c.i); sim.v = Math.min(sim.v, 2);
+    if (tipoPista === "recta" && drag.fase === "corre") { drag.fase = "fin"; el.dragMsg.textContent = "Te saliste. R: volver a la línea"; }
     el.volver.hidden = true; aviso("De vuelta en la vía", "", 1.6);
   }
   function aplicarMundo() {
@@ -522,6 +640,15 @@ export function crearManejo(ctx) {
     if (c.dist > 45) volverAVia();
     aplicarMundo();
 
+    /* Próxima curva: aviso grande y, en modo Asistido, frenado automático para no salirse */
+    curvaSig = tipoPista === "recta" && drag.fase === "corre" && iCerca < 700 ? null : P.proximaCurva(pista, iCerca, v);
+    let asist = 0;
+    if (dirAuto && curvaSig && v > curvaSig.vRec + 0.5 && curvaSig.margen < v * 0.25) asist = Math.min(1, 0.45 + (v - curvaSig.vRec) / 6);
+    if (dirAuto && fueraVia && v > 6) asist = Math.max(asist, 0.6);
+    s.frenoAsist = asist;
+    if (piloto) piloto.userData.animar(v, moto.incl, Math.max(s.brk || 0, asist));
+    if (tipoPista === "recta" && modo !== "prueba") dragTick(dt);
+
     /* Vueltas, curvas y cronómetro */
     if (!juego.corriendo && v > 0.5) { juego.corriendo = true; juego.tVuelta = 0; }
     if (juego.corriendo) juego.tVuelta += dt;
@@ -535,7 +662,7 @@ export function crearManejo(ctx) {
         if (modo === "libre") pintarLista();
       }
     }
-    recursos.curvas.forEach((cv) => {
+    mundos[tipoPista].curvas.forEach((cv) => {
       if (!paso(antes, iCerca, cv.vertice)) return;
       const lim = P.velCurva(cv.radio), kmh = v * KMH;
       if (kmh < 4) return;
@@ -552,67 +679,96 @@ export function crearManejo(ctx) {
     hudT += dt; if (hudT < 0.1) return; hudT = 0;
     el.gear.textContent = s.gear === 0 ? "N" : String(s.gear);
     el.kmh.textContent = String(Math.round(v * KMH));
-    el.rpm.textContent = String(Math.round(s.rpm / 10) * 10);
-    const pct = Math.min(100, s.rpm / ctx.CFG.max * 100); el.fill.style.width = pct + "%"; el.fill.classList.toggle("hot", pct > 85);
-    el.ciclo.forEach((n, k) => n.classList.toggle("on", k === s.stroke));
+    el.rpm.textContent = (Math.round(s.rpm / 100) * 100).toLocaleString("es-CO") + " rpm";
+    const pct = Math.min(1, s.rpm / ctx.CFG.max);
+    el.taco.style.setProperty("--rpm", pct.toFixed(3));
+    el.taco.classList.toggle("rojo", pct > 0.86);
+    el.shift.classList.toggle("on", s.on && s.gear > 0 && s.gear < 6 && s.rpm > 8600);
+    pintarCurva(v);
     const t = Math.round(s.temp || 85); el.temp.textContent = `🌡 ${t} °C`; el.temp.className = t >= 105 ? "mal" : t >= 96 ? "aviso" : "";
     const vo = s.volt || 12.6; el.volt.textContent = `🔋 ${vo.toFixed(1).replace(".", ",")} V`; el.volt.className = vo < 12 ? "mal" : vo < 13.2 && s.on ? "aviso" : "";
     el.incl.textContent = `↔ ${Math.round(Math.abs(moto.incl) * 180 / Math.PI)}°`;
     el.vuelta.textContent = `⏱ ${fmtT(juego.tVuelta)}${juego.mejor ? ` · mejor ${fmtT(juego.mejor)}` : ""}`;
-    const est = ctx.estado(); if (el.estado.textContent !== est) el.estado.textContent = est;
     pintarFlujo();
     if (modo === "prueba" && prueba && !prueba.terminada) { const r = item("recorrido"); if (r && r.estado === "pend") pintarLista(); }
+  }
+
+  /* Aviso de la próxima curva: flecha, distancia y velocidad de entrada. Rojo y parpadeante si hay que frenar YA. */
+  let curvaPrev = "";
+  function pintarCurva(v) {
+    const c = curvaSig;
+    const ver = c && (c.nivel !== "info" || c.dist < 160) && !(c.nivel === "ok" && c.dist > 60);
+    if (!ver) { if (!el.curva.hidden) el.curva.hidden = true; curvaPrev = ""; return; }
+    const kmh = Math.round(c.vRec * KMH / 5) * 5;
+    const txt = c.nivel === "frena" ? "¡FRENA!" : c.dentro ? "Curva" : `${Math.round(c.dist / 10) * 10} m`;
+    const sub = c.nivel === "frena" ? `Entra a ${kmh} km/h` + (dirAuto ? " · el asistente frena" : "") : `Curva · ${kmh} km/h`;
+    const clave = c.nivel + txt + sub + c.lado;
+    if (clave === curvaPrev) return; curvaPrev = clave;
+    el.curva.hidden = false; el.curva.className = "mj-curva " + c.nivel;
+    el.curvaFl.textContent = c.lado > 0 ? "↰" : "↱"; el.curvaTxt.textContent = txt; el.curvaSub.textContent = sub;
+    if (c.nivel === "frena" && !dirAuto) try { ctx.sfx && ctx.sfx("error"); } catch (e) { /* nada */ }
   }
 
   /* ---------------- Entrar y salir ---------------- */
   function iniciar(op = {}) {
     if (activo) return;
-    if (!mundo) construir();
+    luces();
     opciones = op; modo = op.modo === "prueba" ? "prueba" : "libre";
+    let pref = "circuito"; try { pref = ctx.LS.get("manejoPista", "circuito") || "circuito"; } catch (e) { /* nada */ }
+    tipoPista = modo === "prueba" ? "circuito" : op.pista || pref;
+    construir(tipoPista);
     activo = true;
     ctx.preparar(true, op);
     objetosMoto = ctx.motoObjetos();
     pivote.rotation.set(0, 0, 0); scene.add(pivote);
     objetosMoto.forEach((o) => pivote.add(o));
+    if (!piloto) piloto = crearPiloto();
+    pivote.add(piloto);
+    sim.realista = true;                                            // cambios y embrague como en una moto de verdad (js en simulador.html)
     /* Escena de exterior */
-    guardado = { bg: scene.background, fog: scene.fog, maxD: ctx.controls.maxDistance, minD: ctx.controls.minDistance, polar: ctx.controls.maxPolarAngle, near: ctx.camera.near, far: ctx.camera.far };
+    guardado = { bg: scene.background, fog: scene.fog, maxD: ctx.controls.maxDistance, minD: ctx.controls.minDistance, polar: ctx.controls.maxPolarAngle, near: ctx.camera.near, far: ctx.camera.far,
+      luces: scene.children.filter((o) => o.isLight && o !== recursos.hemi && o !== recursos.sol).map((l) => [l, l.intensity]) };
+    guardado.luces.forEach(([l]) => { l.intensity = 0; });             // las luces del taller no alumbran la pista: solo el cielo y el sol
     ctx.camera.near = 0.1; ctx.camera.far = 1600; ctx.camera.updateProjectionMatrix();   // la pista se ve hasta las montañas
-    scene.background = recursos.cielo; scene.fog = new THREE.Fog(0xcfdde8, 70, 720);
-    mundo.visible = true; recursos.hemi.visible = true; recursos.sol.visible = true;
+    scene.background = recursos.cielo; scene.fog = new THREE.Fog(0xcfdde8, 90, 760);
+    recursos.hemi.visible = true; recursos.sol.visible = true;
+    recursos.sol.castShadow = ctx.renderer.shadowMap.enabled;        // en calidad baja no hay sombras (menos trabajo)
     ctx.controls.maxDistance = 14; ctx.controls.minDistance = 0.5; ctx.controls.maxPolarAngle = Math.PI * 0.49;
-    /* La moto arranca quieta, unos metros antes de la meta */
-    sim.v = 0; sim.arrastre = 0;
-    colocarEn(pista.n - 14);
+    sim.v = 0; sim.arrastre = 0; sim.frenoAsist = 0;
     juego.mision = 0; juego.vueltas = 0; juego.curvasBien = 0; juego.tVuelta = 0; juego.corriendo = false; juego.mitad = false;
-    try { juego.mejor = ctx.LS.get("manejoMejor", 0) || 0; } catch (e) { juego.mejor = 0; }
+    try { juego.mejor = ctx.LS.get("manejoMejor", 0) || 0; drag.mejor400 = ctx.LS.get("manejoMejor400", 0) || 0; } catch (e) { juego.mejor = 0; }
     prueba = modo === "prueba" ? nuevaPrueba() : null;
     if (prueba && (sim.on || sim.starting)) ctx.toggleEngine();     // la prueba empieza con la moto apagada: encenderla es lo primero que se revisa
-    $("#mj-titulo").textContent = modo === "prueba" ? "Prueba de manejo" : "Pista de pruebas";
-    $("#mj-sub").textContent = modo === "prueba" ? "¿Funcionó el arreglo? Rueda la moto y revisa la lista" : "Mini juego: mira cómo funciona la moto andando";
     let auto = false; try { auto = ctx.LS.get("manejoAuto", null); } catch (e) { auto = null; }
-    ponerAuto(auto === null ? window.matchMedia("(pointer: coarse)").matches : !!auto);
-    ponerRayos(false);
-    el.fin.hidden = true; el.aviso.hidden = true; el.volver.hidden = true; flujoPrev = "";
+    ponerAuto(auto === null ? true : !!auto);                       // la primera vez: Asistido (más fácil)
+    el.fin.hidden = true; el.aviso.hidden = true; el.volver.hidden = true; el.curva.hidden = true; flujoPrev = ""; curvaPrev = "";
+    $("#mj-pista").hidden = modo === "prueba";
     ui.hidden = false;
-    pintarLista();
-    aplicarMundo();
+    elegirPista(tipoPista);
     ponerCamara(0, 1.2);
+    el.teclas.classList.remove("oculto"); clearTimeout(tTeclas); tTeclas = setTimeout(() => el.teclas.classList.add("oculto"), 9000);
     aviso(modo === "prueba" ? "Enciende el motor (E) y sal a la pista" : "Enciende el motor (E) para empezar", "", 3.5);
+    if (modo !== "prueba" && !op.pista) abrirMenu();                // en el juego libre se elige la pista primero
   }
+  let tTeclas = 0;
   function salir() {
     if (!activo) return;
     activo = false;
+    if (sim.on || sim.starting) ctx.toggleEngine();                 // al salir de la pista la moto se apaga (y su sonido)
     sim.v = 0; sim.arrastre = 0; sim.keys.w = false; sim.brakeBtn = false; sim.clutchBtn = false;
+    sim.realista = false; sim.embragueAuto = false; sim.frenoAsist = 0; sim.corteCambio = 0;
     teclas.izq = teclas.der = teclas.tIzq = teclas.tDer = false;
     pivote.rotation.set(0, 0, 0);
+    if (piloto) pivote.remove(piloto);
     objetosMoto.forEach((o) => scene.add(o)); objetosMoto = []; scene.remove(pivote);
     mundo.visible = false; recursos.hemi.visible = false; recursos.sol.visible = false;
+    ctx.controls.enabled = true;
     if (guardado) {
       scene.background = guardado.bg; scene.fog = guardado.fog; ctx.controls.maxDistance = guardado.maxD; ctx.controls.minDistance = guardado.minD; ctx.controls.maxPolarAngle = guardado.polar;
-      ctx.camera.near = guardado.near; ctx.camera.far = guardado.far; ctx.camera.updateProjectionMatrix(); guardado = null;
+      ctx.camera.near = guardado.near; ctx.camera.far = guardado.far; ctx.camera.updateProjectionMatrix();
+      guardado.luces.forEach(([l, k]) => { l.intensity = k; }); guardado = null;
     }
-    if (rayos) ponerRayos(false);
-    ui.hidden = true; el.fin.hidden = true;
+    ui.hidden = true; el.fin.hidden = true; el.menu.hidden = true;
     const op = opciones, res = prueba ? { terminada: prueba.terminada, ok: prueba.terminada && !prueba.items.some((x) => x.estado === "mal") } : null;
     prueba = null;
     ctx.preparar(false, op);
@@ -620,9 +776,10 @@ export function crearManejo(ctx) {
   }
   function estado() {
     return { activo, modo, x: +moto.x.toFixed(2), z: +moto.z.toFixed(2), psi: +moto.psi.toFixed(3), incl: +moto.incl.toFixed(3), i: iCerca, lateral: +lateral.toFixed(2), fueraVia,
-      mision: juego.mision, vueltas: juego.vueltas, curvasBien: juego.curvasBien, auto: dirAuto, camara: CAMARAS[camI].n,
+      mision: juego.mision, vueltas: juego.vueltas, curvasBien: juego.curvasBien, auto: dirAuto, camara: CAMARAS[camI].n, pista: tipoPista,
+      drag: { fase: drag.fase, luz: drag.luz, t100: +drag.t100.toFixed(2), t400: +drag.t400.toFixed(2), v400: Math.round(drag.v400) }, curva: curvaSig ? { nivel: curvaSig.nivel, dist: Math.round(curvaSig.dist) } : null, frenoAsist: +(sim.frenoAsist || 0).toFixed(2),
       prueba: prueba ? { terminada: prueba.terminada, items: prueba.items.map((x) => x.id + ":" + x.estado), metros: Math.round(prueba.metros) } : null,
       mundo: mundo ? { px: +mundo.position.x.toFixed(2), pz: +mundo.position.z.toFixed(2), ry: +mundo.rotation.y.toFixed(3) } : null, largo: pista ? Math.round(pista.largo) : 0 };
   }
-  return { iniciar, salir, tick, activo: () => activo, estado, ui };
+  return { iniciar, salir, tick, camara, elegirPista, reiniciar: reiniciarPosicion, activo: () => activo, estado, ui };
 }

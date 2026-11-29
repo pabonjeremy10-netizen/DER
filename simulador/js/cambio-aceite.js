@@ -86,7 +86,7 @@ const PASOS = [
 export function crearCambioAceite(ctx) {
   /* ctx: { scene, herr, flyTo(t,p,dur), enfocar(names|null), usarHerramientas(), sfx(n),
            motor: { puede(), encendido(), alternar() }, contenedor, alSalir() } */
-  let grupo = null, activo = false, paso = 0, ocupado = false, run = 0;
+  let grupo = null, activo = false, paso = 0, ocupado = false, run = 0, platoAntes = null;
   const hechos = new Set();
   const tweens = [];
   const st = {};      // objetos de la escena y su estado
@@ -145,6 +145,61 @@ export function crearCambioAceite(ctx) {
     const m = new THREE.Mesh(geo, mat); m.visible = false; m.renderOrder = 3; return m;
   }
 
+  /* ---------- Piezas con forma real (no discos lisos) ---------- */
+  const lathe = (pts, seg = 32) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  /* Rosca: perfil en zigzag (paso de 1,25 mm) de y0 a y1 */
+  function rosca(r, y0, y1, mat) {
+    const pts = [[0, y0], [r * 0.86, y0]]; let y = y0, k = 0;
+    while (y < y1) { pts.push([k % 2 ? r * 0.86 : r, y]); y += 0.000625; k++; }
+    pts.push([r * 0.86, y1], [0, y1]);
+    return new THREE.Mesh(lathe(pts, 24), mat);
+  }
+  /* Arandela de sellado: anillo con hueco (cobre nueva; vieja, aplastada y oscura) */
+  function arandela(nueva) {
+    const g = lathe([[0.0062, 0], [0.0103, 0], [0.0105, 0.0004], [0.0105, nueva ? 0.0012 : 0.0008], [0.0103, nueva ? 0.0016 : 0.001], [0.0062, nueva ? 0.0016 : 0.001], [0.0062, 0]], 36);
+    return new THREE.Mesh(g, std(nueva ? { color: 0xd8874a, metalness: 0.9, roughness: 0.22 } : { color: 0x6a4a30, metalness: 0.55, roughness: 0.65 }));
+  }
+  /* Tapón de drenaje: cabeza hexagonal de 17 mm con chaflán, collar, rosca y punta magnética */
+  function taponReal(conRosca) {
+    const g = new THREE.Group(), acero = std({ color: 0xb9bec5, metalness: 0.92, roughness: 0.28 });
+    const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.0062, 6), acero); hex.position.y = -0.0047; g.add(hex);
+    const chaf = new THREE.Mesh(new THREE.CylinderGeometry(0.0072, 0.0084, 0.0012, 24), acero); chaf.position.y = -0.0084; g.add(chaf);
+    const marca = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.0003, 20), std({ color: 0x7c828a, metalness: 0.8, roughness: 0.5 })); marca.position.y = -0.0091; g.add(marca);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0096, 0.0096, 0.0014, 32), acero); collar.position.y = -0.0010; g.add(collar);
+    if (conRosca) {
+      g.add(rosca(0.006, 0.0, 0.016, std({ color: 0x9aa0a8, metalness: 0.85, roughness: 0.4 })));
+      const iman = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.004, 20), std({ color: 0x2d3036, metalness: 0.4, roughness: 0.5 })); iman.position.y = 0.018; g.add(iman);
+    }
+    return g;
+  }
+  /* Filtro de papel plisado con tapas metálicas (eje a lo largo de Y del grupo) */
+  function filtroReal(sucio) {
+    const g = new THREE.Group();
+    const geo = new THREE.CylinderGeometry(0.022, 0.022, 0.04, 120, 1, true), pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i), a = Math.atan2(z, x), r = 0.0205 + 0.0016 * (Math.sin(a * 30) > 0 ? 1 : -1);
+      pos.setXYZ(i, Math.cos(a) * r, pos.getY(i), Math.sin(a) * r);
+    }
+    geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, std({ color: sucio ? 0x4a3a22 : 0xece2c2, roughness: 0.9, side: THREE.DoubleSide })));
+    const tapaM = std(sucio ? { color: 0x3b3328, metalness: 0.5, roughness: 0.6 } : { color: 0x1f5fb0, metalness: 0.6, roughness: 0.35 });
+    [-0.0205, 0.0205].forEach((y) => { const t = new THREE.Mesh(lathe([[0.0075, 0], [0.0232, 0], [0.0236, 0.0015], [0.0075, 0.0015]], 40), tapaM); t.position.y = y - 0.00075; g.add(t); });
+    const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.0074, 0.0074, 0.04, 20, 1, true), std({ color: 0x1b1c1f, roughness: 0.8, side: THREE.DoubleSide })); g.add(tubo);
+    const goma = new THREE.Mesh(new THREE.TorusGeometry(0.0082, 0.0013, 8, 24), std({ color: 0x111111, roughness: 0.7 })); goma.rotation.x = Math.PI / 2; goma.position.y = 0.0215; g.add(goma);
+    return g;
+  }
+  /* Tapa del filtro: aluminio con dos orejas para los pernos Allen y su empaque (o-ring) */
+  function tapaFiltroReal() {
+    const g = new THREE.Group(), alu = std({ color: 0x8e949c, metalness: 0.75, roughness: 0.32 });
+    g.add(new THREE.Mesh(lathe([[0, 0.004], [0.026, 0.004], [0.0295, 0.0025], [0.031, -0.004], [0, -0.004]], 40), alu));
+    [-1, 1].forEach((sx) => {
+      const oreja = new THREE.Mesh(new THREE.CylinderGeometry(0.0068, 0.0068, 0.006, 24), alu); oreja.position.set(sx * 0.022, -0.001, 0); g.add(oreja);
+      const hueco = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.0062, 16), std({ color: 0x15161a, roughness: 0.9 })); hueco.position.set(sx * 0.022, -0.0009, 0); g.add(hueco);
+    });
+    const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0014, 8, 40), std({ color: 0x101010, roughness: 0.6 })); anillo.rotation.x = Math.PI / 2; anillo.position.y = -0.0045; g.add(anillo);
+    return g;
+  }
+
   function construir() {
     grupo = new THREE.Group(); grupo.name = "Cambio_Aceite"; ctx.scene.add(grupo);
     const negro = std({ color: 0x1a1b1e, roughness: 0.55 }), metal = std({ color: 0xa9afb7, metalness: 0.8, roughness: 0.35 });
@@ -156,9 +211,8 @@ export function crearCambioAceite(ctx) {
     st.aceiteBandeja.visible = false; st.bandeja.add(st.aceiteBandeja);
     st.bandeja.position.set(0.7, 0.001, 0.6); grupo.add(st.bandeja);
     /* Tapón de drenaje (el que se ve puesto; las llaves usan su propio tornillo) */
-    st.tapon = new THREE.Group();
-    const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.007, 6), metal); hex.position.y = -0.0045; st.tapon.add(hex);
-    const arandela = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.0015, 24), std({ color: 0xc98b4a, metalness: 0.8, roughness: 0.3 })); arandela.position.y = -0.0008; st.tapon.add(arandela);
+    st.tapon = taponReal(false);
+    const arPuesta = arandela(true); arPuesta.position.y = -0.0002; arPuesta.rotation.x = Math.PI; st.tapon.add(arPuesta);
     st.tapon.position.copy(TAPON); grupo.add(st.tapon);
     /* Tapa de llenado */
     st.tapaLlenado = new THREE.Group();
@@ -167,9 +221,9 @@ export function crearCambioAceite(ctx) {
     st.tapaQ = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), N_LLENADO);
     st.tapaLlenado.position.copy(LLENADO); st.tapaLlenado.quaternion.copy(st.tapaQ); grupo.add(st.tapaLlenado);
     /* Tapa y filtro de aceite */
-    st.tapaFiltro = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.031, 0.008, 32), std({ color: 0x3a3e45, metalness: 0.6, roughness: 0.4 }));
+    st.tapaFiltro = tapaFiltroReal();
     st.tapaFiltro.rotation.x = Math.PI / 2; st.tapaFiltro.position.copy(FILTRO); grupo.add(st.tapaFiltro);
-    const filtro = (sucio) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.045, 28), std({ map: rayas(sucio ? "#4a3a22" : "#efe6c8", sucio ? "#2e2414" : "#d8cca2"), roughness: 0.8 })); m.rotation.x = Math.PI / 2; m.position.copy(FILTRO).add(V(0, 0, -0.03)); m.visible = false; grupo.add(m); return m; };
+    const filtro = (sucio) => { const m = filtroReal(sucio); m.rotation.x = Math.PI / 2; m.position.copy(FILTRO).add(V(0, 0, -0.03)); m.visible = false; grupo.add(m); return m; };
     st.filtroViejo = filtro(true); st.filtroNuevo = filtro(false);
     /* Aceite dentro del carter (se ve porque el motor queda semitransparente) y en la mirilla */
     st.aceiteMotor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1, 0.22), new THREE.MeshStandardMaterial({ color: 0x8a5a12, transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.2 }));
@@ -187,14 +241,14 @@ export function crearCambioAceite(ctx) {
     /* Trapo en el piso, tapón para revisar (con limaduras y arandela vieja) y arandela nueva */
     st.trapo = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.17), std({ color: 0xb2302a, roughness: 0.95, side: THREE.DoubleSide }));
     st.trapo.rotation.set(-Math.PI / 2, 0, 0.3); st.trapo.position.copy(TRAPO); grupo.add(st.trapo);
-    st.taponMano = new THREE.Group();
-    const hx = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.007, 6), metal); st.taponMano.add(hx);
-    const rosca = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.016, 16), std({ color: 0x8f959c, metalness: 0.8, roughness: 0.45 })); rosca.position.y = 0.0115; st.taponMano.add(rosca);
-    for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.002 + (i % 3) * 0.0012; const ch = new THREE.Mesh(new THREE.BoxGeometry(0.0012, 0.0008, 0.0012), std({ color: 0x6d7178, metalness: 0.9, roughness: 0.3 })); ch.position.set(Math.cos(a) * r, 0.0198, Math.sin(a) * r); st.taponMano.add(ch); }
-    st.arandelaVieja = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.0009, 24), std({ color: 0x6e4a2c, metalness: 0.6, roughness: 0.6 }));
+    st.taponMano = taponReal(true); st.taponMano.children.forEach((c) => { c.position.y += 0.0035; });
+    const piezasTapon = st.taponMano.children.splice(0); const limGrupo = new THREE.Group(); limGrupo.add(...piezasTapon);
+    st.taponMano.add(limGrupo, new THREE.Group());
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.002 + (i % 3) * 0.0012; const ch = new THREE.Mesh(new THREE.BoxGeometry(0.0012, 0.0008, 0.0012), std({ color: 0x6d7178, metalness: 0.9, roughness: 0.3 })); ch.position.set(Math.cos(a) * r, 0.0237, Math.sin(a) * r); st.taponMano.add(ch); }   // limaduras pegadas al imán (índices 2 a 15)
+    st.arandelaVieja = arandela(false);
     st.arandelaVieja.position.y = 0.004; st.taponMano.add(st.arandelaVieja);
     st.taponMano.visible = false; grupo.add(st.taponMano);
-    st.arandelaNueva = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.0016, 24), std({ color: 0xd88d45, metalness: 0.85, roughness: 0.25 }));
+    st.arandelaNueva = arandela(true);
     st.arandelaNueva.position.copy(TRAPO).add(V(0.06, 0.002, 0.03)); st.arandelaNueva.visible = false; grupo.add(st.arandelaNueva);
     /* Embudo naranja (se pone en la boca de llenado al echar el aceite) */
     const pe = [[0.006, 0], [0.0075, 0], [0.009, 0.03], [0.045, 0.08], [0.047, 0.086], [0.043, 0.086], [0.0065, 0.032]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -411,6 +465,56 @@ export function crearCambioAceite(ctx) {
     }
   ];
 
+  /* ---------- Etiquetas: dicen qué es cada pieza mientras se usa ---------- */
+  if (!document.getElementById("ac-et-css")) {
+    const css = document.createElement("style"); css.id = "ac-et-css";
+    css.textContent = `.ac-etiquetas{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+      .ac-et{position:absolute;left:0;top:0;white-space:nowrap;font:600 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(12,14,18,.82);
+        border:1px solid rgba(255,176,32,.7);border-radius:8px;padding:3px 8px;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .2s}
+      .ac-et::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:14px;background:rgba(255,176,32,.8)}
+      .ac-et[hidden]{display:none}`;
+    document.head.appendChild(css);
+  }
+  const capaEt = document.createElement("div"); capaEt.className = "ac-etiquetas"; capaEt.hidden = true; ctx.contenedor.appendChild(capaEt);
+  let etiquetas = [];
+  function etiqueta(obj, txt, pasos, off = [0, 0.035, 0]) {
+    if (!obj) return;
+    const d = document.createElement("span"); d.className = "ac-et"; d.textContent = txt; d.hidden = true; capaEt.appendChild(d);
+    etiquetas.push({ obj, d, pasos: new Set(pasos), off: V(off[0], off[1], off[2]) });
+  }
+  function crearEtiquetas() {
+    capaEt.innerHTML = ""; etiquetas = [];
+    etiqueta(st.bandeja, "Bandeja de drenaje", [0, 4, 5], [0, 0.07, 0]);
+    if (ctx.herr && ctx.herr.plato) etiqueta(ctx.herr.plato, "Bandeja magnética: aquí quedan los tornillos", [4, 5, 6, 7, 8], [0, 0.04, 0]);
+    etiqueta(st.tapon, "Tapón de drenaje (17 mm)", [4, 8, 10], [0, -0.02, 0.01]);
+    etiqueta(st.taponMano, "Tapón con imán: limaduras finas = normal", [6], [0, 0.045, 0]);
+    etiqueta(st.arandelaVieja, "Arandela vieja (aplastada)", [6], [0, 0.02, 0]);
+    etiqueta(st.arandelaNueva, "Arandela de cobre nueva", [6], [0, 0.02, 0]);
+    etiqueta(st.tapaFiltro, "Tapa del filtro (2 pernos Allen)", [7], [0, 0.045, 0]);
+    etiqueta(st.filtroViejo, "Filtro viejo (sucio)", [7, 11], [0, 0.04, 0]);
+    etiqueta(st.filtroNuevo, "Filtro nuevo", [7], [0, 0.04, 0]);
+    etiqueta(st.tapaLlenado, "Tapa de llenado", [3, 10], [0, 0.03, 0]);
+    etiqueta(st.embudo, "Embudo", [9], [0, 0.1, 0]);
+    etiqueta(st.botella, "Aceite 20W50 4T (JASO MA)", [0, 9], [0, 0.07, 0]);
+    etiqueta(st.nivelMirilla, "Mirilla: el nivel va entre MÍN y MÁX", [2, 9, 10], [0, 0.03, 0.01]);
+    etiqueta(st.trapo, "Trapo limpio", [6], [0, 0.01, 0]);
+  }
+  const _w = new THREE.Vector3();
+  const seVe = (o) => { for (let x = o; x; x = x.parent) { if (!x.visible) return false; if (x.scale && x.scale.x < 0.05) return false; } return true; };
+  function moverEtiquetas() {
+    if (!ctx.camera || capaEt.hidden) return;
+    const W = capaEt.clientWidth, H = capaEt.clientHeight;
+    etiquetas.forEach((e) => {
+      let ver = e.pasos.has(paso) && seVe(e.obj);
+      if (ver) {
+        e.obj.getWorldPosition(_w).add(e.off).project(ctx.camera);
+        ver = _w.z < 1 && Math.abs(_w.x) < 1.1 && Math.abs(_w.y) < 1.1;
+        if (ver) e.d.style.transform = `translate(${((_w.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-_w.y * 0.5 + 0.5) * H).toFixed(1)}px) translate(-50%, calc(-100% - 14px))`;
+      }
+      if (e.d.hidden === ver) e.d.hidden = !ver;
+    });
+  }
+
   /* ---------- Tarjeta en pantalla ---------- */
   const card = document.createElement("section");
   card.id = "aceite-card"; card.className = "panel"; card.hidden = true; card.setAttribute("aria-label", "Cambio de aceite paso a paso");
@@ -476,6 +580,9 @@ export function crearCambioAceite(ctx) {
     if (activo) return;
     activo = true; paso = 0; ocupado = false; hechos.clear(); avisoTxt = ""; run++;
     construir();
+    crearEtiquetas(); capaEt.hidden = false;
+    /* La bandeja magnética de tornillos se pone en el piso, a la vista, junto al trabajo */
+    if (ctx.herr && ctx.herr.plato) { platoAntes = ctx.herr.plato.position.clone(); ctx.herr.plato.position.set(0.5, 0, 0.47); }
     ctx.enfocar(["Motor_Mirilla_Aceite", "Motor_Mirilla_Aceite_Marca"]);
     ctx.contenedor.classList.add("aceite-on");
     ir("general", 1.2);
@@ -486,6 +593,8 @@ export function crearCambioAceite(ctx) {
     activo = false; run++; tweens.length = 0; ocupado = false;
     if (grupo) { grupo.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); ctx.scene.remove(grupo); grupo = null; }
     try { ctx.herr.limpiarPernos("Tapon_Drenaje"); ctx.herr.limpiarPernos("Tapa_Filtro_Aceite"); } catch (e) { /* nada */ }
+    if (platoAntes && ctx.herr && ctx.herr.plato) { ctx.herr.plato.position.copy(platoAntes); platoAntes = null; }
+    capaEt.hidden = true; capaEt.innerHTML = ""; etiquetas = [];
     ctx.enfocar(null);
     card.hidden = true; ctx.contenedor.classList.remove("aceite-on");
     if (!silencio && ctx.alSalir) ctx.alSalir();
@@ -499,6 +608,7 @@ export function crearCambioAceite(ctx) {
     }
     if (st.chorroViejo && st.chorroViejo.visible) st.chorroViejo.material.map.offset.y -= dt * 3;
     if (st.chorroNuevo && st.chorroNuevo.visible) st.chorroNuevo.material.map.offset.y -= dt * 3;
+    moverEtiquetas();
   }
   return { iniciar, salir, tick, activo: () => activo };
 }

@@ -18,7 +18,8 @@ function crearApp() {
   // el resto de cabeceras de seguridad de helmet sí se aplican.
   // "strict-origin-when-cross-origin": los reproductores de YouTube exigen saber desde qué sitio se insertan;
   // con "no-referrer" (el valor por defecto de helmet) muestran un error en vez del video.
-  app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, referrerPolicy: { policy: "strict-origin-when-cross-origin" } }));
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" } }));   // la ventana de «Entrar con Google» necesita hablar con la página
   app.use(cors({
     origin(origen, cb) { cb(null, !origen || corsOrigenes.includes(origen)); },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], allowedHeaders: ["Content-Type", "Authorization"], maxAge: 600

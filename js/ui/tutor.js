@@ -5,6 +5,7 @@
    - Se oculta en la evaluación y en el simulador.
    - Solo aparece si el administrador configuró la clave y el docente lo dejó encendido.
    - La conversación se guarda en la pestaña (sessionStorage) y se borra al cerrar sesión.
+   - «Historial»: todas sus preguntas anteriores con la respuesta (vienen del servidor).
    ===================================================================== */
 (function (App) {
   "use strict";
@@ -15,6 +16,7 @@
 
   let usuario = null, vista = null, ctx = {}, estado = null, abierto = false, ocupado = false, prueba = false;
   let chat = [];       // [{ rol: "usuario"|"tutor"|"aviso", texto }]
+  let modo = "chat", hist = null, histError = "", histFiltro = "";   // pestaña «Historial»
   const $ = (s) => document.querySelector(s);
 
   /* ---------- Texto con formato mínimo (seguro: primero se escapa todo) ---------- */
@@ -70,7 +72,13 @@
     caja.innerHTML = `
       <header class="tt-head"><span class="tt-av">${ICONO}</span><div><b>Tutor del taller</b><small>Te ayuda a entender, no te da las respuestas</small></div>
         <button class="tt-x" type="button" aria-label="Cerrar el tutor">×</button></header>
+      <div class="tt-tabs" role="tablist">
+        <button type="button" role="tab" data-tmodo="chat" aria-selected="true">💬 Conversación</button>
+        <button type="button" role="tab" data-tmodo="historial" aria-selected="false">🕘 Historial</button></div>
       <p class="tt-ctx" id="tutor-ctx"></p>
+      <div class="tt-hist" id="tutor-hist" hidden>
+        <input type="search" id="tutor-buscar" placeholder="Buscar en mis preguntas…" aria-label="Buscar en el historial">
+        <div id="tutor-hist-lista" class="tt-hist-lista"></div></div>
       <div class="tt-msgs" id="tutor-msgs" aria-live="polite"></div>
       <div class="tt-chips" id="tutor-chips"></div>
       <form class="tt-form" id="tutor-form"><textarea id="tutor-txt" rows="1" maxlength="600" placeholder="Escribe tu duda…" aria-label="Tu pregunta"></textarea>
@@ -84,6 +92,13 @@
     $("#tutor-txt").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(e.target.value); } });
     $("#tutor-txt").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(120, e.target.scrollHeight) + "px"; });
     $("#tutor-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-sug]"); if (b) enviar(b.dataset.sug); });
+    caja.querySelectorAll("[data-tmodo]").forEach((b) => b.addEventListener("click", () => cambiarModo(b.dataset.tmodo)));
+    $("#tutor-buscar").addEventListener("input", (e) => { histFiltro = e.target.value; pintarHistorial(); });
+    $("#tutor-hist-lista").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-repasar]"); if (!b || !hist) return;
+      const h = hist.find((x) => String(x.id) === b.dataset.repasar); if (!h) return;
+      cambiarModo("chat"); enviar("Volvamos a esto que te pregunté antes: «" + h.pregunta.slice(0, 400) + "». ¿Me lo explicas de otra forma?");
+    });
     $("#tutor-nuevo").addEventListener("click", () => { chat = [{ rol: "tutor", texto: saludo() }]; guardar(); pintar(); $("#tutor-txt").focus(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierto) App.TutorUI.cerrar(); });
   }
@@ -103,6 +118,40 @@
     const caja = $("#tutor-msgs"); caja.scrollTop = caja.scrollHeight;
   }
 
+  /* ---------- Historial (preguntas anteriores guardadas en el servidor) ---------- */
+  function fechaCorta(f) {
+    const d = new Date(typeof f === "string" && !/Z|[+-]\d\d:?\d\d$/.test(f) ? f.replace(" ", "T") + "Z" : f);
+    if (isNaN(d)) return "";
+    return d.toLocaleDateString("es-CO", { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+  }
+  async function cambiarModo(m) {
+    modo = m;
+    document.querySelectorAll("#tutor [data-tmodo]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tmodo === m)));
+    const enHist = m === "historial";
+    $("#tutor-hist").hidden = !enHist;
+    ["#tutor-msgs", "#tutor-chips", "#tutor-form", "#tutor-ctx"].forEach((s) => { $(s).hidden = enHist; });
+    $("#tutor-nuevo").hidden = enHist;
+    if (!enHist) return pintar();
+    if (prueba) { hist = []; histError = "En el modo prueba no se guarda historial."; return pintarHistorial(); }
+    hist = null; histError = ""; pintarHistorial();
+    try { hist = await App.Tutor.historial(); } catch (e) { hist = []; histError = e && e.message ? e.message : "No se pudo cargar el historial."; }
+    pintarHistorial();
+  }
+  function pintarHistorial() {
+    const lista = $("#tutor-hist-lista"); if (!lista) return;
+    if (hist === null) { lista.innerHTML = `<p class="tt-vacio">Cargando tus preguntas…</p>`; return; }
+    if (histError) { lista.innerHTML = `<p class="tt-vacio">${esc(histError)}</p>`; return; }
+    const q = histFiltro.trim().toLowerCase();
+    const filas = q ? hist.filter((h) => (h.pregunta + " " + h.respuesta + " " + (h.modulo || "") + " " + (h.leccion || "")).toLowerCase().includes(q)) : hist;
+    if (!filas.length) { lista.innerHTML = `<p class="tt-vacio">${hist.length ? "Nada coincide con tu búsqueda." : "Aún no le has hecho preguntas al tutor. Cuando le preguntes algo, quedará guardado aquí para que lo repases."}</p>`; return; }
+    lista.innerHTML = filas.map((h) => `
+      <details class="tt-hitem">
+        <summary><b>${esc(h.pregunta)}</b><small>${esc(fechaCorta(h.fecha))}${h.leccion ? " · " + esc(h.leccion) : h.modulo ? " · " + esc(h.modulo) : ""}</small></summary>
+        <div class="tt-hresp">${h.respuesta ? formato(h.respuesta) : "<p class='muted'>(Esta pregunta es de antes de que se guardaran las respuestas.)</p>"}</div>
+        <button type="button" class="linkbtn" data-repasar="${esc(String(h.id))}">↻ Preguntar de nuevo sobre esto</button>
+      </details>`).join("");
+  }
+
   async function enviar(texto) {
     texto = String(texto || "").trim();
     if (!texto || ocupado) return;
@@ -114,6 +163,7 @@
     try {
       const r = await App.Tutor.preguntar(texto, historial, prueba ? {} : { pantalla: ctx.pantalla, modulo: ctx.modulo, leccion: ctx.leccion });
       chat.push({ rol: "tutor", texto: r.respuesta });
+      hist = null;                                                   // el historial se vuelve a pedir la próxima vez
       if (estado && r.restantes !== null && r.restantes !== undefined) estado.restantes = r.restantes;
     } catch (e) {
       chat.pop();                                                    // la pregunta no contó: se devuelve al cuadro de texto
@@ -160,6 +210,7 @@
       cargar();
       if (!chat.length) chat = [{ rol: "tutor", texto: saludo() }];
       abierto = true;
+      if (modo !== "chat") cambiarModo("chat");
       $("#tutor").hidden = false; $("#tutor").classList.toggle("prueba", prueba);
       requestAnimationFrame(() => $("#tutor").classList.add("on"));
       actualizarBoton(); pintar();
@@ -179,7 +230,7 @@
     /** Al cerrar sesión: se olvida la conversación. */
     reset() {
       try { App.Storage.removeSessionPrefix(CLAVE); } catch (e) { /* sin acceso */ }
-      chat = []; usuario = null; estado = null; ctx = {}; prueba = false;
+      chat = []; usuario = null; estado = null; ctx = {}; prueba = false; hist = null; histFiltro = "";
       this.cerrar();
       const fab = $("#tutor-fab"); if (fab) fab.hidden = true;
     },

@@ -1,0 +1,12 @@
+Videos locales del Taller Virtual
+=================================
+
+Si un video no está en YouTube, Vimeo o Google Drive, guarda el archivo aquí
+(formato .mp4 recomendado) y en el panel escribe el enlace así:
+
+    assets/videos/nombre-del-archivo.mp4
+
+Recomendaciones:
+- Nombres sin espacios ni tildes (ejemplo: m1-l3-motor-4-tiempos.mp4).
+- Videos cortos y comprimidos (menos de 50 MB), porque cada estudiante los descarga.
+- Usa solo videos propios o con permiso de uso.

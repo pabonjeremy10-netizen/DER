@@ -42,6 +42,8 @@ module.exports = {
   jwt: { secreto: env.JWT_SECRETO || SECRETO_POR_DEFECTO, expira: env.JWT_EXPIRA || "8h" },
   // Tutor con IA (Google Gemini). La clave se saca gratis en https://aistudio.google.com/apikey
   // y SOLO vive aquí, en el servidor: el navegador nunca la ve.
+  /* Entrar con Google: el "ID de cliente" de Google Cloud (no es secreto). Vacío = el botón no aparece. */
+  google: { clienteId: String(env.GOOGLE_CLIENT_ID || "").trim() },
   gemini: {
     clave: (env.GEMINI_API_KEY || "").trim(),
     // Modelos a probar en orden (si Google retira uno, se usa el siguiente). Se puede cambiar en .env.

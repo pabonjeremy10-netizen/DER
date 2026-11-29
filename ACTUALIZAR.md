@@ -15,7 +15,20 @@
 
 **Atajo para la versión 23:** si ya tienes la v22 de DER funcionando, basta con reemplazar la carpeta `simulador` por la nueva y copiar `Iniciar DER.bat` (raíz) y `assets\logo\der.ico`. No hay cambios en la base de datos ni en el backend. El archivo de la página se debe seguir llamando `index.html`.
 
-## Qué cambió en esta versión (v24: lista para publicar en internet)
+## Versión 25 (mejoras pedidas: acceso, tutor, cambio de aceite, pista de pruebas, Google)
+
+**Para publicarla:** copia los archivos nuevos encima de tu carpeta del repositorio (la que está conectada a GitHub Desktop), haz *Commit* y *Push*. Render la publica solo en 2 a 4 minutos. **No hay que correr `db:setup` en TiDB**: al arrancar, el servidor agrega solo la columna nueva (`tutor_consultas.respuesta`). En el PC sí puedes correr `npm run db:setup` si quieres.
+
+- **Portada y acceso separados:** la página guarda dónde estás (`#acceso`, `#registro`). Si recargas en el inicio de sesión, te quedas ahí.
+- **Gestión de usuarios:** el título del formulario cambia con el rol elegido (Agregar estudiante / docente / administrador).
+- **Tutor con historial:** pestaña «🕘 Historial» con todas tus preguntas y lo que respondió el tutor, con buscador y «Preguntar de nuevo sobre esto».
+- **Entrar con Google** (opcional): aparece el botón oficial si pones `GOOGLE_CLIENT_ID` en Render (ver DESPLIEGUE.md). Correo nuevo = cuenta de estudiante.
+- **Cambio de aceite:** tapón de drenaje con cabeza hexagonal, rosca e imán; arandelas de cobre con hueco (ya no «monedas»); filtro de papel plisado; tapa del filtro con orejas para los pernos y o-ring. Etiquetas que dicen qué es cada pieza en cada paso. Los tornillos que se quitan vuelan a una **bandeja magnética** a la vista, y de ahí salen al volver a ponerlos.
+- **Motor por dentro:** el gas del cilindro se ve encima del pistón (azul entra, ámbar se comprime, explosión naranja con luz, gris sale). Ya no se pinta todo el cilindro.
+- **Transmisión:** sin guardacadena; piñón y corona con dientes de verdad, ventanas de alivianado y tuercas.
+- **Pista de pruebas como juego:** dos pistas (🏁 *Recta de arrancada* con semáforo, 0-100 y 400 m, y 🌀 *Circuito de curvas*), piloto con traje y casco que se inclina con la moto, cámara en **primera persona**, sol con sombra, tacómetro redondo con luz de cambio, aviso grande de curva («¡FRENA!») y menos texto. Modo **Asistido** (gira, frena antes de las curvas y embrague automático) o **Pro** (todo manual: se apaga si sueltas el embrague sin gas, la marcha no entra con el motor empujando, no deja reducir si se pasa de vueltas). Se quitó «Rayos X». **Al salir, la moto se apaga** (y su sonido). Teclas nuevas: P pista, R reiniciar.
+
+## Versión 24 (lista para publicar en internet)
 
 Solo cambian 4 archivos del backend y `.env.example`. No hay cambios en la base de datos ni en el simulador.
 

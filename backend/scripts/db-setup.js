@@ -175,7 +175,8 @@ async function configurar({ reset = false, silencioso = false, demo = false } = 
       ["preguntas", "imagen_url", "VARCHAR(500) NULL", "imagen opcional en las preguntas"],
       ["actividades", "imagen_url", "VARCHAR(500) NULL", "imagen opcional en las actividades"],
       ["usuarios", "estado_cuenta", "VARCHAR(20) NULL", "solicitudes de cuenta docente"],
-      ["usuarios", "solicitud_nota", "VARCHAR(300) NULL", "solicitudes de cuenta docente"]
+      ["usuarios", "solicitud_nota", "VARCHAR(300) NULL", "solicitudes de cuenta docente"],
+      ["tutor_consultas", "respuesta", "TEXT NULL", "historial del tutor"]
     ];
     const agregadas = new Set();
     for (const [tabla, columna, tipo, motivo] of COLUMNAS_NUEVAS) {

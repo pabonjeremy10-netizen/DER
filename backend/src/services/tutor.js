@@ -249,10 +249,20 @@ async function preguntar(usuario, datos) {
     : "No me salió una buena respuesta esta vez. ¿Me la puedes preguntar de otra forma?";
   if (respuesta.cortada) texto += "…\n\n(Me alargué: pregúntame «sigue» si quieres el resto.)";
 
-  await consultar("INSERT INTO tutor_consultas (id_usuario, id_modulo, id_leccion, pregunta, creado_en) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())",
-    [usuario.id, ctx.ids.modulo, ctx.ids.leccion, mensaje.slice(0, MAX_PREGUNTA)]);
+  await consultar("INSERT INTO tutor_consultas (id_usuario, id_modulo, id_leccion, pregunta, respuesta, creado_en) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())",
+    [usuario.id, ctx.ids.modulo, ctx.ids.leccion, mensaje.slice(0, MAX_PREGUNTA), texto.slice(0, 20000)]);
   const restantes = estudiante ? Math.max(0, aj.limite - (await usadasHoy(usuario.id))) : null;
   return { respuesta: texto, restantes };
+}
+
+/** Para el estudiante: sus propias preguntas con la respuesta del tutor (las más nuevas primero). */
+async function historial(usuario, opciones = {}) {
+  const limite = Math.min(200, Math.max(1, Number(opciones.limite) || 100));
+  const filas = await consultar(
+    `SELECT t.id_consulta AS id, t.pregunta, t.respuesta, t.creado_en AS fecha, m.nombre AS modulo, l.titulo AS leccion
+       FROM tutor_consultas t LEFT JOIN modulos m ON m.id_modulo = t.id_modulo LEFT JOIN lecciones l ON l.id_leccion = t.id_leccion
+      WHERE t.id_usuario = ? ORDER BY t.creado_en DESC, t.id_consulta DESC LIMIT ${limite}`, [usuario.id]);
+  return filas.map((f) => ({ id: f.id, pregunta: f.pregunta, respuesta: f.respuesta || "", fecha: f.fecha, modulo: f.modulo || null, leccion: f.leccion || null }));
 }
 
 /** Para el docente: las dudas más recientes de los estudiantes y cuántas hubo por módulo. */
@@ -271,4 +281,4 @@ async function dudas() {
   return { recientes, porModulo: porModulo.map((f) => ({ modulo: f.modulo, cantidad: Number(f.cantidad) })) };
 }
 
-module.exports = { estado, preguntar, dudas, leerAjustes, guardarAjustes, textoDeRespuesta, armarContenidos, ajustePensamiento, SISTEMA, URL_API };
+module.exports = { estado, preguntar, historial, dudas, leerAjustes, guardarAjustes, textoDeRespuesta, armarContenidos, ajustePensamiento, SISTEMA, URL_API };

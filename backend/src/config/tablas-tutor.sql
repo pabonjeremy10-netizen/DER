@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS `tutor_consultas` (
   `id_usuario`   INT           NOT NULL,
   `id_modulo`    INT           NULL,                 -- dónde estaba el estudiante al preguntar
   `id_leccion`   INT           NULL,
-  `pregunta`     VARCHAR(600)  NOT NULL,             -- solo la pregunta (la respuesta no se guarda)
+  `pregunta`     VARCHAR(600)  NOT NULL,
+  `respuesta`    TEXT          NULL,                 -- para el historial del estudiante
   `creado_en`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_consulta`),
   KEY `ix_tutor_usuario_fecha` (`id_usuario`, `creado_en`),

@@ -137,6 +137,11 @@
           <p id="login-error" class="error" role="alert"></p>
           <button class="btn primary" type="submit">Entrar</button>
         </form>
+        <div class="social" id="social" hidden>
+          <p class="social-o"><span>o entra con tu correo de</span></p>
+          <div id="google-btn" class="google-btn"></div>
+          <p class="error" id="social-error" role="alert"></p>
+        </div>
         <div class="card-links">
           <button class="linkbtn" type="button" data-ir="recuperar" data-i18n="login.olvide">¿Olvidaste tu contraseña?</button>
           <button class="linkbtn strong" type="button" data-ir="registro" data-i18n="login.crear">Crear cuenta</button>
@@ -291,7 +296,7 @@
         <p class="muted">Estas personas pidieron una cuenta de docente desde «Crear cuenta». Revisa que sean docentes reales antes de aprobar: un docente puede editar el curso y ver el progreso de todos los estudiantes.</p>
         <div id="req-list" class="req-list"></div>
       </div>
-      <h2>Estudiantes</h2>
+      <h2 id="add-titulo">Agregar estudiante</h2>
       <form id="add-form" class="add" novalidate>
         <label class="field"><span>Nombre completo</span><input id="n-nombre"></label>
         <label class="field"><span>Correo</span><input id="n-correo" type="email"></label>
@@ -300,6 +305,7 @@
         <button class="btn primary" type="submit" id="add-btn">Agregar estudiante</button>
       </form>
       <p id="add-msg" class="msg" role="status"></p>
+      <h2 class="subhead">Estudiantes</h2>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Nombre</th><th>Correo</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody id="users-body"></tbody>

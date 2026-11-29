@@ -16,7 +16,8 @@ async function asegurarColumnas() {
     ["preguntas", "imagen_url", "VARCHAR(500) NULL"],
     ["actividades", "imagen_url", "VARCHAR(500) NULL"],
     ["usuarios", "estado_cuenta", "VARCHAR(20) NULL"],
-    ["usuarios", "solicitud_nota", "VARCHAR(300) NULL"]
+    ["usuarios", "solicitud_nota", "VARCHAR(300) NULL"],
+    ["tutor_consultas", "respuesta", "TEXT NULL"]
   ];
   for (const [tabla, columna, tipo] of NUEVAS) {
     try {
@@ -54,8 +55,8 @@ async function iniciar() {
     console.error("Revisa que MySQL esté encendido, que hayas ejecutado  npm run db:setup  y que el archivo .env tenga los datos correctos.");
     process.exit(1);
   }
-  await asegurarColumnas();
   await asegurarTablas();
+  await asegurarColumnas();
   await asegurarTiempos();
   const servidor = crearApp().listen(puerto, () => {
     console.log(`\n✔ Servidor listo.  Abre la plataforma en:  http://localhost:${puerto}`);

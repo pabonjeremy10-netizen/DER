@@ -1,0 +1,34 @@
+1.mejorar lo de los roles en crear cuenta
+2. crear lo de la ia, ojala tenga un historial de preguntas realizadas, 
+para si el estudiante quisiera recordar algo quede en el hitorial
+3. crear el hosting
+
+
+
+lo de tidb cloud: FL4VjnjiQs3l5kev
+
+HOST: gateway01.us-east-1.prod.aws.tidbcloud.com
+PORT: 4000
+USERNAME:sgk9zit3Y1DmR7p.root
+PASSWORD: FL4VjnjiQs3l5kev
+DATABASE: sys
+CA:<CA_PATH>
+mysql://sgk9zit3Y1DmR7p.root:FL4VjnjiQs3l5kev@gateway01.us-east-1.prod.aws.tidbcloud.com:4000/sys
+texto largo: JWT_SECRETO: e961312aee7edbbf78309eebfd997ef19ccf43daea4d57c6bf3d2f95c0aafd43
+
+
+la api de la ia:
+# Páginas que pueden llamar a la API (separadas por coma).
+# "null" permite abrir index.html con doble clic (file://). Quítalo en producción.
+CORS_ORIGENES=http://localhost:3000,http://127.0.0.1:3000,http://localhost:5500,http://127.0.0.1:5500,null
+GEMINI_API_KEY=AQ.Ab8RN6KWLwo5CjDRbFv3S8quxw42z33wOLSD7kn_zWWOtl2xlw
+GEMINI_MODELO=gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest
+
+
+bueno en la primera interfaz, me encanto, pero vamos a cambiarla por el video, obvio q sea asi en bucle, todo con la mayor calidad posible como siempre 
+
+der esta bien q es el nombre del programa, pero aparece demasiado
+y se convierte en execeso, por lo menos en el logo aparece el eslogan de sedarma . entiende . repara, mas abajo dice como funciona el metodo der, esta buena la idea, pero se ve sobre exagerado, se que puedes mejorarla sin necesidad de mostrarla tanto en cuanto a la interfaz de inicio de seccion esta muy buena, pero siento q el marcador de km no se nota, creo q deberia tener una influencia un poco mas impactiva en el usuario
+
+
+en el login se recarga la apgina y se devuleve al principio y esta mal eso

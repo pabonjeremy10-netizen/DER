@@ -43,6 +43,19 @@
       }
     },
 
+    // Entrar con Google: credencial = el "ID token" que entrega el botón de Google.
+    async conGoogle(credencial) {
+      try {
+        const r = await App.Api.request("POST", "/auth/google", { credencial }, { sinRedireccion: true });
+        App.Api.setToken(r.token);
+        user = r.usuario;
+        return { ok: true, user, nueva: !!r.nueva };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+    },
+    proveedores: () => App.Api.request("GET", "/auth/proveedores", undefined, { sinRedireccion: true }).catch(() => ({})),
+
     // Al abrir la página: si hay un token, el servidor confirma que sigue siendo válido.
     // Devuelve el usuario o null. Lanza el error solo si no hay conexión con el servidor.
     async restore() {

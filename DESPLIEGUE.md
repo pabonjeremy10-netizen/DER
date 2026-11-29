@@ -98,3 +98,18 @@ Tiempo aproximado: 40 minutos la primera vez.
 - **Los archivos que se suban desde el panel se pierden** cuando Render reinicia el servidor (videos e imágenes subidos por el docente). Para videos usa enlaces de YouTube o Google Drive.
 - **Nunca subas el `.env` a GitHub.** Las claves van solo en las variables de Render.
 - `npm run db:reset` borra toda la base: no lo uses contra TiDB salvo que quieras empezar de cero.
+
+
+## Entrar con Google (opcional, v25)
+
+1. Entra a https://console.cloud.google.com con tu cuenta de Google y crea un proyecto (por ejemplo «DER»).
+2. Menú **APIs y servicios → Pantalla de consentimiento de OAuth**: tipo **Externo**, nombre «DER», tu correo de soporte. Guarda. En **Público**, pulsa **Publicar app** (si la dejas en «Prueba», solo entran los correos que agregues como usuarios de prueba).
+3. **APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth** → tipo **Aplicación web**.
+   - En **Orígenes autorizados de JavaScript** agrega: `https://der-motos.onrender.com` y, para probar en tu PC, `http://localhost:3000`.
+   - No hace falta «URI de redireccionamiento».
+4. Copia el **ID de cliente** (termina en `.apps.googleusercontent.com`).
+5. En Render → tu servicio → **Environment** agrega `GOOGLE_CLIENT_ID` con ese valor y guarda (se vuelve a publicar solo). En tu PC, ponlo en `backend\.env`.
+
+Listo: en el inicio de sesión aparece «Continuar con Google». Si el correo ya tiene cuenta, entra con su rol; si no, se crea una cuenta de **estudiante**. Los docentes se siguen aprobando como siempre.
+
+**¿Y Facebook?** Facebook exige una app en developers.facebook.com, política de privacidad publicada y una revisión de Meta para pedir el correo a personas que no son del equipo. Se puede agregar después de forma parecida.
