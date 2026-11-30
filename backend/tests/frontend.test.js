@@ -3,6 +3,7 @@
    hablando con el backend y la base de datos de prueba (simulador_motos_test_ui).
    ===================================================================== */
 process.env.DB_NOMBRE = "simulador_motos_test_ui";
+process.env.DER_SIN_LIMITES = "1";
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -109,7 +110,9 @@ test("estudiante: inicia sesión y recorre lecciones, actividades y evaluación"
     const ok = await correctaDe(Number(radios[0].dataset.q));
     const r = radios.find((x) => Number(x.value) !== ok);
     r.checked = true; r.dispatchEvent(new w.Event("change", { bubbles: true }));
-    if (i < 9) { assert.ok(!$('[data-a="exam-next"]').disabled); click('[data-a="exam-next"]'); }
+    // La respuesta se registra un instante después (la plataforma la procesa en segundo plano)
+    await hasta(() => { const b = $('[data-a="exam-next"]') || $('[data-a="exam-finish"]'); return b && !b.disabled; }, "se habilita el botón tras responder");
+    if (i < 9) click('[data-a="exam-next"]');
   }
   click('[data-a="exam-finish"]');
   await hasta(() => /Respondiste todas/.test(texto()), "confirmación");
@@ -189,7 +192,8 @@ test("docente/administrador: progreso, módulos del curso, usuarios y ajustes", 
   await hasta(() => $('[data-view="admin"]').classList.contains("active") && $("#users-body").textContent.includes("Carlos"), "pestaña de usuarios");
 
   click('[data-tab="progreso"]');
-  await hasta(() => /Completado y aprobado/.test($("#prog-body").textContent), "tabla de progreso");
+  // La tabla muestra el estado corto («Aprobado») y el texto completo va en el título de la celda
+  await hasta(() => /title="Completado y aprobado"/.test($("#prog-body").innerHTML) && /Aprobado/.test($("#prog-body").textContent), "tabla de progreso");
   assert.match($("#prog-body").textContent, /Laura/);
   click("[data-detail]");
   await hasta(() => /Detalle de/.test($("#prog-detail").textContent), "detalle");

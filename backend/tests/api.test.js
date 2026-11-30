@@ -3,6 +3,7 @@
    Ejecutar:  npm test      (necesita MySQL encendido y el .env configurado)
    ===================================================================== */
 process.env.DB_NOMBRE = "simulador_motos_test";   // nunca toca tu base real
+process.env.DER_SIN_LIMITES = "1";                 // muchas sesiones seguidas: sin límite de intentos
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -212,7 +213,7 @@ test("permisos por rol", async () => {
 
   assert.equal((await api("GET", "/api/usuarios?rol=estudiante", null, doc)).datos.length, 3);
   assert.equal((await api("GET", `/api/preguntas?modulo=${modulo}`, null, doc)).datos.length, 10);
-  assert.equal((await api("PUT", "/api/ajustes/umbral", { valor: 80 }, doc)).estado, 403, "el docente no cambia ajustes");
+  assert.equal((await api("PUT", "/api/ajustes/umbral", { valor: 70 }, doc)).estado, 200, "el docente también maneja los ajustes del curso");
   assert.equal((await api("POST", "/api/preguntas", { modulo }, doc)).estado, 400, "el docente sí edita el banco (aquí falla solo la validación)");
 
   const prog = await api("GET", "/api/progreso/estudiantes", null, doc);
