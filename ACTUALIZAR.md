@@ -15,6 +15,16 @@
 
 **Atajo para la versión 23:** si ya tienes la v22 de DER funcionando, basta con reemplazar la carpeta `simulador` por la nueva y copiar `Iniciar DER.bat` (raíz) y `assets\logo\der.ico`. No hay cambios en la base de datos ni en el backend. El archivo de la página se debe seguir llamando `index.html`.
 
+## Versión 28 (las imágenes y videos subidos ya no se pierden en Render)
+
+**Para publicarla:** copia los archivos del zip encima de tu carpeta del repositorio, haz *Commit* y *Push*, y que quien maneja Render haga *Manual Deploy* si no se publica solo. **No hay que correr nada en la base:** el servidor crea solo las tablas nuevas la primera vez que alguien sube un archivo.
+
+- **Imágenes y videos en la base de datos.** Antes se guardaban en el disco del servidor (`assets/imagenes/` y `assets/videos/`), y en Render ese disco se borra cada vez que el servidor se reinicia o se publica una versión nueva. Ahora cada archivo se parte en trozos de 256 KB y se guarda en TiDB (tablas nuevas `medios` y `medios_partes`), junto con el resto de los datos. No se pierden.
+- **La dirección no cambia:** sigue siendo `assets/imagenes/<nombre>` y `assets/videos/<nombre>`. Los archivos que vienen dentro del proyecto se siguen entregando desde la carpeta; los subidos, desde la base. Los videos se pueden adelantar y atrasar.
+- **Límites para no llenar la base gratuita** (5 GB; si se llena, TiDB bloquea toda la plataforma): video de máximo **100 MB** (`VIDEO_MAX_MB`), imagen de máximo 20 MB (`IMAGEN_MAX_MB`) y **2 GB en total** para todos los archivos (`MEDIOS_MAX_MB`). Para videos largos sigue siendo mejor un enlace de YouTube (puede ser «No listado») o de Google Drive.
+- Los archivos que se subieron a Render **antes** de esta versión ya se perdieron: hay que volver a subirlos una vez.
+- Prueba nueva: `tests/medios.test.js` (7 pruebas, sin base de datos real). `npm test` ahora corre 5 archivos.
+
 ## Versión 27 (piloto realista, tutor con clave desde la plataforma y chat más cómodo)
 
 **Para publicarla:** copia los archivos encima de tu carpeta del repositorio, haz *Commit* y *Push*. No hay cambios en la base de datos (la clave se guarda en la tabla `ajustes_generales`, que ya existe).

@@ -9,7 +9,7 @@
     "db:setup": "node scripts/db-setup.js",
     "db:reset": "node scripts/db-setup.js --reset",
     "tutor:probar": "node scripts/probar-tutor.js",
-    "test": "node --test tests/api.test.js tests/frontend.test.js tests/simulador-desafios.test.js tests/tutor.test.js"
+    "test": "node --test tests/api.test.js tests/frontend.test.js tests/simulador-desafios.test.js tests/tutor.test.js tests/medios.test.js"
   },
   "engines": {
     "node": ">=18"

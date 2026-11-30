@@ -18,6 +18,7 @@ const desafios = require("../services/desafios");
 const preguntas = require("../services/preguntas");
 const videos = require("../services/videos");
 const imagenes = require("../services/imagenes");
+const medios = require("../services/medios");
 const contenido = require("../services/contenido");
 const simulador = require("../services/simulador");
 const reportes = require("../services/reportes");
@@ -32,8 +33,11 @@ const estudiante = soloRol("estudiante");
 r.get("/salud", async (_req, res) => { await consultar("SELECT 1"); res.json({ ok: true, baseDeDatos: "conectada" }); });
 
 // ---- Autenticación ----
+/* Las pruebas automáticas (npm test) inician sesión decenas de veces seguidas: ahí se apagan los límites.
+   En el servidor real esta variable no existe y los límites siempre funcionan. */
+const sinLimites = () => process.env.DER_SIN_LIMITES === "1";
 const limiteLogin = rateLimit({
-  windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
+  windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false, skip: sinLimites,
   handler: (_req, res) => res.status(429).json({ error: "Demasiados intentos. Espera unos minutos y vuelve a intentarlo." })
 });
 r.post("/auth/login", limiteLogin, async (req, res) => {
@@ -52,7 +56,7 @@ r.get("/auth/me", autenticar, (req, res) => res.json({ usuario: req.usuario }));
 
 // Crear cuenta y recuperar contraseña (sin sesión). Límite más estricto: son las rutas que alguien intentaría forzar.
 const limiteCuenta = rateLimit({
-  windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: true, legacyHeaders: false,
+  windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: true, legacyHeaders: false, skip: sinLimites,
   handler: (_req, res) => res.status(429).json({ error: "Demasiados intentos. Espera unos minutos y vuelve a intentarlo." })
 });
 r.post("/auth/registro", limiteCuenta, async (req, res) => {
@@ -86,7 +90,7 @@ r.delete("/solicitudes-docente/:id", requierePermiso("usuarios.roles"), async (r
 
 // ---- Tutor con IA (Gemini). La clave vive en el servidor; aquí se aplican las reglas. ----
 const limiteTutor = rateLimit({
-  windowMs: 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false,
+  windowMs: 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false, skip: sinLimites,
   keyGenerator: (req) => "u" + req.usuario.id,              // por persona, no por computador
   handler: (_req, res) => res.status(429).json({ error: "Vas muy rápido: espera un momento antes de la siguiente pregunta." })
 });
@@ -164,10 +168,10 @@ r.delete("/actividades/:id", editarContenido, async (req, res) => res.json(await
 
 // ---- Videos subidos desde el computador (docente y administrador) ----
 // El cuerpo es el archivo tal cual (Content-Type: video/...); el nombre original va en ?nombre=
-r.get("/videos", requierePermiso("contenido.editar"), (_req, res) => res.json({ maxBytes: videos.MAX_BYTES, videos: videos.listar() }));
+r.get("/videos", requierePermiso("contenido.editar"), async (_req, res) => res.json({ maxBytes: videos.MAX_BYTES, videos: await videos.listar(), espacio: await medios.espacio() }));
 r.post("/videos", requierePermiso("contenido.editar"), async (req, res) => res.status(201).json(await videos.guardar(req, req.query.nombre)));
 // Imágenes: igual que los videos (el cuerpo es el archivo; el nombre va en ?nombre=)
-r.get("/imagenes", requierePermiso("contenido.editar"), (_req, res) => res.json({ maxBytes: imagenes.MAX_BYTES, imagenes: imagenes.listar() }));
+r.get("/imagenes", requierePermiso("contenido.editar"), async (_req, res) => res.json({ maxBytes: imagenes.MAX_BYTES, imagenes: await imagenes.listar(), espacio: await medios.espacio() }));
 r.post("/imagenes", requierePermiso("contenido.editar"), async (req, res) => res.status(201).json(await imagenes.guardar(req, req.query.nombre)));
 
 // ---- Ajustes ----

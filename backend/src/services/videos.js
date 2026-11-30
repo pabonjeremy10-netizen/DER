@@ -1,7 +1,9 @@
 /* =====================================================================
    videos.js — Videos subidos desde el computador del docente.
    El archivo llega como cuerpo de la petición (sin formularios) y se
-   escribe por partes en assets/videos/, sin cargarlo entero en memoria.
+   guarda por partes EN LA BASE DE DATOS (ver medios.js), sin cargarlo
+   entero en memoria, para que no se pierda cuando Render reinicia el
+   servidor. Su dirección sigue siendo assets/videos/<nombre>.
    Solo se aceptan MP4, WebM y OGG, y se revisa la "firma" del archivo
    (sus primeros bytes) para no guardar otra cosa con nombre de video.
    ===================================================================== */
@@ -10,6 +12,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { raizFrontend, videoMaxMb } = require("../config/env");
 const { error } = require("../utils/http");
+const medios = require("./medios");
 
 const CARPETA = path.join(raizFrontend, "assets", "videos");
 const MAX_BYTES = videoMaxMb * 1024 * 1024;
@@ -29,61 +32,30 @@ function limpiarNombre(nombre) {
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "video";
 }
 
-/** Guarda el video que viene en la petición. Devuelve { url, nombre, bytes }. */
+/** Guarda el video que viene en la petición, en la base de datos (ver medios.js). Devuelve { url, nombre, bytes }. */
 function guardar(req, nombreOriginal) {
   const ext = path.extname(String(nombreOriginal || "")).toLowerCase();
   if (!EXTENSIONES[ext]) return Promise.reject(error(400, "Solo se pueden subir videos MP4, WebM u OGG. Si tu video es .mov o .avi, conviértelo a MP4."));
-  const largo = Number(req.headers["content-length"] || 0);
-  if (largo > MAX_BYTES) return Promise.reject(error(413, `El video pesa más de ${videoMaxMb} MB. Comprímelo o súbelo a YouTube y pega el enlace.`));
-
-  fs.mkdirSync(CARPETA, { recursive: true });
-  const final = `${limpiarNombre(nombreOriginal)}-${crypto.randomBytes(3).toString("hex")}${ext === ".m4v" ? ".mp4" : ext === ".ogv" ? ".ogg" : ext}`;
-  const temporal = path.join(CARPETA, `.subiendo-${crypto.randomBytes(6).toString("hex")}`);
-
-  return new Promise((resolve, reject) => {
-    const salida = fs.createWriteStream(temporal);
-    let bytes = 0, inicio = Buffer.alloc(0), terminado = false;
-    const fallar = (e) => {
-      if (terminado) return;
-      terminado = true;
-      req.unpipe(salida);
-      // El archivo temporal se borra cuando el flujo terminó de cerrarse (si no, podría crearse después de borrarlo).
-      const borrar = () => fs.rm(temporal, { force: true }, () => {});
-      if (salida.closed) borrar(); else { salida.once("close", borrar); salida.destroy(); }
-      req.resume();   // descarta lo que falte por llegar
-      reject(e);
-    };
-    req.on("data", (trozo) => {
-      bytes += trozo.length;
-      if (bytes > MAX_BYTES) return fallar(error(413, `El video pesa más de ${videoMaxMb} MB. Comprímelo o súbelo a YouTube y pega el enlace.`));
-      if (inicio.length < 16) {
-        inicio = Buffer.concat([inicio, trozo]).subarray(0, 16);
-        if (inicio.length >= 8 && formatoReal(inicio) !== EXTENSIONES[ext]) return fallar(error(400, "El archivo no es un video válido (o su extensión no coincide con su formato)."));
-      }
-    });
-    req.on("aborted", () => fallar(error(400, "La subida se interrumpió.")));
-    req.on("error", fallar);
-    salida.on("error", () => fallar(error(500, "No se pudo guardar el video en el servidor.")));
-    salida.on("finish", () => {
-      if (terminado) return;
-      if (bytes === 0 || formatoReal(inicio) !== EXTENSIONES[ext]) return fallar(error(400, "El archivo no es un video válido."));
-      fs.rename(temporal, path.join(CARPETA, final), (e) => {
-        if (e) return fallar(error(500, "No se pudo guardar el video en el servidor."));
-        terminado = true;
-        resolve({ url: "assets/videos/" + final, nombre: final, bytes });
-      });
-    });
-    req.pipe(salida);
+  const formato = EXTENSIONES[ext];
+  const nombre = `${limpiarNombre(nombreOriginal)}-${crypto.randomBytes(3).toString("hex")}.${formato}`;
+  return medios.guardar(req, {
+    tipo: "video", idUsuario: req.usuario && req.usuario.id, maxBytes: MAX_BYTES,
+    mensajeGrande: `El video pesa más de ${videoMaxMb} MB. Comprímelo o súbelo a YouTube y pega el enlace.`,
+    revisar: (inicio, alFinal) => ((alFinal || inicio.length >= 8) && formatoReal(inicio) !== formato
+      ? (alFinal ? "El archivo no es un video válido." : "El archivo no es un video válido (o su extensión no coincide con su formato).") : null),
+    nombrar: () => ({ nombre, formato })
   });
 }
 
-/** Videos ya subidos (para reutilizarlos en otras preguntas). */
-function listar() {
+/** Videos ya subidos (para reutilizarlos): los de la base de datos y los que vienen en la carpeta del proyecto. */
+async function listar() {
   let archivos = [];
-  try { archivos = fs.readdirSync(CARPETA); } catch (e) { return []; }
-  return archivos.filter((f) => !f.startsWith(".") && /\.(mp4|webm|ogg)$/i.test(f))
-    .map((f) => { const st = fs.statSync(path.join(CARPETA, f)); return { url: "assets/videos/" + f, nombre: f, bytes: st.size, fecha: st.mtime }; })
-    .sort((a, b) => b.fecha - a.fecha);
+  try { archivos = fs.readdirSync(CARPETA); } catch (e) { archivos = []; }
+  const enDisco = archivos.filter((f) => !f.startsWith(".") && /\.(mp4|webm|ogg)$/i.test(f))
+    .map((f) => { const st = fs.statSync(path.join(CARPETA, f)); return { url: "assets/videos/" + f, nombre: f, bytes: st.size, fecha: st.mtime }; });
+  const enBase = await medios.listar("video");
+  const vistos = new Set(enBase.map((x) => x.nombre));
+  return enBase.concat(enDisco.filter((x) => !vistos.has(x.nombre))).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
 }
 
 module.exports = { guardar, listar, MAX_BYTES, formatoReal, limpiarNombre };

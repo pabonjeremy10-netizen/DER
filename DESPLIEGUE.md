@@ -95,7 +95,7 @@ Tiempo aproximado: 40 minutos la primera vez.
 ## Lo que hay que saber del plan gratis
 
 - **Render se duerme** si pasan 15 minutos sin visitas; la primera visita después tarda cerca de un minuto. Antes de una clase o sustentación, abre la página unos minutos antes.
-- **Los archivos que se suban desde el panel se pierden** cuando Render reinicia el servidor (videos e imágenes subidos por el docente). Para videos usa enlaces de YouTube o Google Drive.
+- **Las imágenes y videos que sube el docente se guardan en la base de datos** (desde la versión 28), así no se pierden cuando Render reinicia el servidor. Hay un tope de 2 GB en total y 100 MB por video para no llenar la base gratuita de TiDB (5 GB). Para videos largos usa enlaces de YouTube (pueden ser «No listados») o de Google Drive.
 - **Nunca subas el `.env` a GitHub.** Las claves van solo en las variables de Render.
 - `npm run db:reset` borra toda la base: no lo uses contra TiDB salvo que quieras empezar de cero.
 

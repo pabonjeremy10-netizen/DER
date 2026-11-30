@@ -361,3 +361,33 @@ CREATE TABLE IF NOT EXISTS `guias` (
   KEY `ix_guias_orden` (`orden`),
   CONSTRAINT `fk_guias_usuario` FOREIGN KEY (`actualizado_por`) REFERENCES `usuarios` (`id_usuario`) ON DELETE SET NULL
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- 10. [AMPLIACIÓN] IMÁGENES Y VIDEOS SUBIDOS POR EL DOCENTE
+--    Se guardan en la base (no en el disco del servidor) para que no se
+--    pierdan cuando Render reinicia. Cada archivo se parte en trozos de
+--    256 KB (medios_partes). Su dirección sigue siendo
+--    assets/imagenes/<nombre> o assets/videos/<nombre>.
+--    El servidor también crea estas tablas solo si no existen.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `medios` (
+  `id_medio`   INT          NOT NULL AUTO_INCREMENT,
+  `tipo`       VARCHAR(10)  NOT NULL,                -- imagen | video
+  `nombre`     VARCHAR(120) NOT NULL,                -- p. ej. bujia-ngk-3fa9c1.jpg
+  `mime`       VARCHAR(40)  NOT NULL,                -- image/jpeg, video/mp4…
+  `bytes`      BIGINT       NOT NULL DEFAULT 0,
+  `partes`     INT          NOT NULL DEFAULT 0,
+  `tam_parte`  INT          NOT NULL,
+  `completo`   BOOLEAN      NOT NULL DEFAULT FALSE,  -- FALSE mientras se sube
+  `id_usuario` INT          NULL,                    -- quién lo subió
+  `creado_en`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_medio`),
+  UNIQUE KEY `uq_medios_nombre` (`tipo`, `nombre`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `medios_partes` (
+  `id_medio` INT        NOT NULL,
+  `n`        INT        NOT NULL,                    -- 0, 1, 2… en orden
+  `datos`    MEDIUMBLOB NOT NULL,
+  PRIMARY KEY (`id_medio`, `n`)
+) ENGINE=InnoDB;

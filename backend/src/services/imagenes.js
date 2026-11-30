@@ -1,7 +1,9 @@
 /* =====================================================================
    imagenes.js — Imágenes subidas desde el computador del docente.
    Igual que los videos: el archivo llega como cuerpo de la petición y se
-   escribe por partes en assets/imagenes/.
+   guarda por partes EN LA BASE DE DATOS (ver medios.js), para que no se
+   pierda cuando Render reinicia el servidor. Su dirección sigue siendo
+   assets/imagenes/<nombre>.
    Se aceptan JPG, PNG, GIF, WebP, BMP y AVIF, y se revisa la "firma" del
    archivo (sus primeros bytes) para no guardar otra cosa con nombre de imagen.
    Otros formatos (HEIC del celular, TIFF, SVG…) los convierte el navegador
@@ -13,6 +15,7 @@ const crypto = require("crypto");
 const { raizFrontend, imagenMaxMb } = require("../config/env");
 const { error } = require("../utils/http");
 const { limpiarNombre } = require("./videos");
+const medios = require("./medios");
 
 const CARPETA = path.join(raizFrontend, "assets", "imagenes");
 const MAX_BYTES = imagenMaxMb * 1024 * 1024;
@@ -30,60 +33,30 @@ function formatoReal(buf) {
   return null;
 }
 
-/** Guarda la imagen que viene en la petición. Devuelve { url, nombre, bytes }. */
+/** Guarda la imagen que viene en la petición, en la base de datos (ver medios.js). Devuelve { url, nombre, bytes }. */
 function guardar(req, nombreOriginal) {
   const ext = path.extname(String(nombreOriginal || "")).toLowerCase();
   if (!EXTENSIONES[ext]) return Promise.reject(error(400, "Formato de imagen no admitido. Usa JPG, PNG, GIF, WebP, BMP o AVIF."));
-  const largo = Number(req.headers["content-length"] || 0);
-  if (largo > MAX_BYTES) return Promise.reject(error(413, `La imagen pesa más de ${imagenMaxMb} MB.`));
-
-  fs.mkdirSync(CARPETA, { recursive: true });
-  const base = `${limpiarNombre(nombreOriginal) === "video" ? "imagen" : limpiarNombre(nombreOriginal)}-${crypto.randomBytes(3).toString("hex")}`;
-  const temporal = path.join(CARPETA, `.subiendo-${crypto.randomBytes(6).toString("hex")}`);
-
-  return new Promise((resolve, reject) => {
-    const salida = fs.createWriteStream(temporal);
-    let bytes = 0, inicio = Buffer.alloc(0), terminado = false;
-    const fallar = (e) => {
-      if (terminado) return;
-      terminado = true;
-      req.unpipe(salida);
-      const borrar = () => fs.rm(temporal, { force: true }, () => {});
-      if (salida.closed) borrar(); else { salida.once("close", borrar); salida.destroy(); }
-      req.resume();
-      reject(e);
-    };
-    req.on("data", (trozo) => {
-      bytes += trozo.length;
-      if (bytes > MAX_BYTES) return fallar(error(413, `La imagen pesa más de ${imagenMaxMb} MB.`));
-      if (inicio.length < 16) inicio = Buffer.concat([inicio, trozo]).subarray(0, 16);
-    });
-    req.on("aborted", () => fallar(error(400, "La subida se interrumpió.")));
-    req.on("error", fallar);
-    salida.on("error", () => fallar(error(500, "No se pudo guardar la imagen en el servidor.")));
-    salida.on("finish", () => {
-      if (terminado) return;
-      const real = formatoReal(inicio);
-      if (!bytes || !real) return fallar(error(400, "El archivo no es una imagen válida."));
-      // Se guarda con la extensión de su formato real (una foto .png que en verdad es JPG queda como .jpg).
-      const final = base + FINAL[real];
-      fs.rename(temporal, path.join(CARPETA, final), (e) => {
-        if (e) return fallar(error(500, "No se pudo guardar la imagen en el servidor."));
-        terminado = true;
-        resolve({ url: "assets/imagenes/" + final, nombre: final, bytes });
-      });
-    });
-    req.pipe(salida);
+  const limpio = limpiarNombre(nombreOriginal);
+  const base = `${limpio === "video" ? "imagen" : limpio}-${crypto.randomBytes(3).toString("hex")}`;
+  return medios.guardar(req, {
+    tipo: "imagen", idUsuario: req.usuario && req.usuario.id, maxBytes: MAX_BYTES,
+    mensajeGrande: `La imagen pesa más de ${imagenMaxMb} MB.`,
+    revisar: (inicio, alFinal) => (alFinal && !formatoReal(inicio) ? "El archivo no es una imagen válida." : null),
+    // Se guarda con la extensión de su formato real (una foto .png que en verdad es JPG queda como .jpg).
+    nombrar: (inicio) => { const real = formatoReal(inicio); return { nombre: base + FINAL[real], formato: real }; }
   });
 }
 
-/** Imágenes ya subidas (para reutilizarlas). */
-function listar() {
+/** Imágenes ya subidas (para reutilizarlas): las de la base de datos y las que vienen en la carpeta del proyecto. */
+async function listar() {
   let archivos = [];
-  try { archivos = fs.readdirSync(CARPETA); } catch (e) { return []; }
-  return archivos.filter((f) => !f.startsWith(".") && /\.(jpe?g|png|gif|webp|bmp|avif)$/i.test(f))
-    .map((f) => { const st = fs.statSync(path.join(CARPETA, f)); return { url: "assets/imagenes/" + f, nombre: f, bytes: st.size, fecha: st.mtime }; })
-    .sort((a, b) => b.fecha - a.fecha);
+  try { archivos = fs.readdirSync(CARPETA); } catch (e) { archivos = []; }
+  const enDisco = archivos.filter((f) => !f.startsWith(".") && /\.(jpe?g|png|gif|webp|bmp|avif)$/i.test(f))
+    .map((f) => { const st = fs.statSync(path.join(CARPETA, f)); return { url: "assets/imagenes/" + f, nombre: f, bytes: st.size, fecha: st.mtime }; });
+  const enBase = await medios.listar("imagen");
+  const vistos = new Set(enBase.map((x) => x.nombre));
+  return enBase.concat(enDisco.filter((x) => !vistos.has(x.nombre))).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
 }
 
 module.exports = { guardar, listar, MAX_BYTES, formatoReal };

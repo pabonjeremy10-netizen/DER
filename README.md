@@ -121,7 +121,7 @@ Todo lo de un módulo se arma en **una sola pestaña, *Módulos del curso***:
 - **La evaluación usa TODAS sus preguntas, en el orden en que aparecen en la sección ③ Evaluación.** Si el docente agrega la pregunta 11, la evaluación pasa a tener 11. Con ↑ ↓ se cambia el orden, y al crear una pregunta se elige su posición (por defecto, al final).
 - Si el banco cambia mientras un estudiante tiene una evaluación abierta sin enviar, esa evaluación se rehace con las preguntas nuevas la próxima vez que la abra.
 - **Video en cualquier pregunta** (*Video de apoyo* en el editor de la pregunta), sin límite de preguntas con video. El estudiante lo ve encima de las opciones.
-  - **Subir desde el computador**: botón *Subir video desde mi computador* (MP4, WebM u OGG; máximo 300 MB, ajustable con `VIDEO_MAX_MB` en `.env`). El archivo se guarda en `assets/videos/` del computador que hace de servidor, y los videos ya subidos se pueden elegir de la lista para reutilizarlos en otras preguntas.
+  - **Subir desde el computador**: botón *Subir video desde mi computador* (MP4, WebM u OGG; máximo 100 MB, ajustable con `VIDEO_MAX_MB` en `.env`). El archivo se guarda **en la base de datos** (tablas `medios` y `medios_partes`), así no se pierde cuando el servidor se reinicia; su dirección sigue siendo `assets/videos/<nombre>`. Los videos ya subidos se pueden elegir de la lista para reutilizarlos en otras preguntas. Todos los archivos subidos comparten un tope de 2 GB (`MEDIOS_MAX_MB`).
   - **O pegar un enlace** de YouTube, Vimeo o Google Drive (compartido como "cualquier persona con el enlace").
   - Los videos subidos no necesitan internet; los enlaces sí.
 

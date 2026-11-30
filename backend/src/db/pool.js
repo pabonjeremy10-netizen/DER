@@ -31,6 +31,13 @@ async function uno(sql, params = []) {
   return filas[0] || null;
 }
 
+/** Igual que consultar, pero como sentencia preparada: los datos binarios (partes de un
+    archivo) viajan tal cual, sin convertirlos a texto, y así el paquete pesa la mitad. */
+async function ejecutar(sql, params = []) {
+  const [r] = await pool.execute(sql, params);
+  return r;
+}
+
 /** Ejecuta varias operaciones como una sola transacción: o se guardan todas o ninguna. */
 async function transaccion(fn) {
   const conn = await pool.getConnection();
@@ -48,4 +55,4 @@ async function transaccion(fn) {
   }
 }
 
-module.exports = { pool, crearPool, consultar, uno, transaccion };
+module.exports = { pool, crearPool, consultar, uno, ejecutar, transaccion };

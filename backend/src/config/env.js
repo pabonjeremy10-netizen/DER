@@ -35,10 +35,14 @@ module.exports = {
     correo: (env.ADMIN_CORREO || "").trim().toLowerCase(),
     clave: env.ADMIN_CLAVE || ""
   },
-  // Tamaño máximo de un video subido desde el panel (en MB).
-  videoMaxMb: Math.max(1, Number(env.VIDEO_MAX_MB) || 300),
+  // Tamaño máximo de un video subido desde el panel (en MB). Se guarda en la base de datos:
+  // para videos largos es mejor un enlace de YouTube o Google Drive.
+  videoMaxMb: Math.max(1, Number(env.VIDEO_MAX_MB) || 100),
   // Tamaño máximo de una imagen subida desde el panel (en MB).
   imagenMaxMb: Math.max(1, Number(env.IMAGEN_MAX_MB) || 20),
+  // Espacio total para imágenes y videos subidos (en MB), dentro de la base de datos.
+  // La base gratuita de TiDB tiene 5 GB: si se llena, se bloquea toda la plataforma.
+  mediosMaxMb: Math.max(10, Number(env.MEDIOS_MAX_MB) || 2048),
   jwt: { secreto: env.JWT_SECRETO || SECRETO_POR_DEFECTO, expira: env.JWT_EXPIRA || "8h" },
   // Tutor con IA (Google Gemini). La clave se saca gratis en https://aistudio.google.com/apikey
   // y SOLO vive aquí, en el servidor: el navegador nunca la ve.

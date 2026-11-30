@@ -3,6 +3,7 @@
    Ejecutar:  npm test      (necesita MySQL encendido y el .env configurado)
    ===================================================================== */
 process.env.DB_NOMBRE = "simulador_motos_test";   // nunca toca tu base real
+process.env.DER_SIN_LIMITES = "1";                 // muchas sesiones seguidas: sin límite de intentos
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -212,7 +213,7 @@ test("permisos por rol", async () => {
 
   assert.equal((await api("GET", "/api/usuarios?rol=estudiante", null, doc)).datos.length, 3);
   assert.equal((await api("GET", `/api/preguntas?modulo=${modulo}`, null, doc)).datos.length, 10);
-  assert.equal((await api("PUT", "/api/ajustes/umbral", { valor: 80 }, doc)).estado, 403, "el docente no cambia ajustes");
+  assert.equal((await api("PUT", "/api/ajustes/umbral", { valor: 70 }, doc)).estado, 200, "el docente también maneja los ajustes del curso");
   assert.equal((await api("POST", "/api/preguntas", { modulo }, doc)).estado, 400, "el docente sí edita el banco (aquí falla solo la validación)");
 
   const prog = await api("GET", "/api/progreso/estudiantes", null, doc);
@@ -353,6 +354,15 @@ test("rutas inexistentes y entradas raras responden con JSON ordenado", async ()
   assert.equal((await fetch(base + "/")).status, 200);
 });
 
+/* Los archivos subidos en las pruebas se borran de la base al terminar. */
+async function quitarMedio(url) {
+  const nombre = String(url).split("/").pop();
+  for (const f of await consultar("SELECT id_medio FROM medios WHERE nombre = ?", [nombre])) {
+    await consultar("DELETE FROM medios_partes WHERE id_medio = ?", [f.id_medio]);
+    await consultar("DELETE FROM medios WHERE id_medio = ?", [f.id_medio]);
+  }
+}
+
 test("videos: video opcional en las preguntas y subida de archivos", async () => {
   const est = await entrar("estudiante@demo.com", "1234", "estudiante");
   const doc = await entrar("docente@demo.com", "docente123", "staff");
@@ -377,12 +387,18 @@ test("videos: video opcional en las preguntas y subida de archivos", async () =>
   assert.equal(ok.status, 201);
   const sub = await ok.json();
   assert.match(sub.url, /^assets\/videos\/clase-3-motor-final-[0-9a-f]{6}\.mp4$/);
-  assert.equal((await fetch(`${base}/${sub.url}`)).status, 200, "el video queda publicado");
+  const publicado = await fetch(`${base}/${sub.url}`);
+  assert.equal(publicado.status, 200, "el video queda publicado");
+  assert.ok(Buffer.from(await publicado.arrayBuffer()).equals(mp4), "se guarda en la base de datos y vuelve idéntico");
+  const tramo = await fetch(`${base}/${sub.url}`, { headers: { Range: "bytes=4-11" } });
+  assert.equal(tramo.status, 206, "el video se puede adelantar");
+  assert.equal(Buffer.from(await tramo.arrayBuffer()).toString("latin1"), "ftypisom");
   const lista = await api("GET", "/api/videos", null, doc);
   assert.ok(lista.datos.videos.some((v) => v.url === sub.url));
+  assert.ok(lista.datos.espacio.total > 0, "informa el espacio para archivos");
   const conLocal = await api("POST", "/api/preguntas", { ...pq, video: sub.url }, doc);
   assert.equal(conLocal.datos.video, sub.url);
-  require("fs").rmSync(require("path").join(__dirname, "..", "..", sub.url), { force: true });
+  await quitarMedio(sub.url);
 });
 
 test("imágenes: subida desde el computador e imagen en preguntas, actividades y lecciones", async () => {
@@ -399,7 +415,9 @@ test("imágenes: subida desde el computador e imagen en preguntas, actividades y
   assert.equal(ok.status, 201);
   const sub = await ok.json();
   assert.match(sub.url, /^assets\/imagenes\/bujia-nueva-ngk-[0-9a-f]{6}\.png$/);
-  assert.equal((await fetch(`${base}/${sub.url}`)).status, 200, "la imagen queda publicada");
+  const publicada = await fetch(`${base}/${sub.url}`);
+  assert.equal(publicada.status, 200, "la imagen queda publicada");
+  assert.ok(Buffer.from(await publicada.arrayBuffer()).equals(png), "se guarda en la base de datos y vuelve idéntica");
   const real = await (await subir(jpg, "foto.png", doc)).json();
   assert.match(real.url, /\.jpg$/, "se guarda con la extensión de su formato real");
   const lista = await api("GET", "/api/imagenes", null, doc);
@@ -425,7 +443,7 @@ test("imágenes: subida desde el computador e imagen en preguntas, actividades y
   assert.equal(mod.actividades.find((x) => x.id === a.id).imagen, sub.url);
   await api("PUT", `/api/lecciones/${l.id}`, { titulo: l.titulo, contenido: l.contenido, claves: l.claves, videos: l.videos, imagenes: [] }, doc);
   await api("PUT", `/api/actividades/${a.id}`, { tipo: a.tipo, titulo: a.titulo, instrucciones: a.instrucciones, items: a.items, imagen: "" }, doc);
-  for (const u of [sub.url, real.url]) require("fs").rmSync(require("path").join(__dirname, "..", "..", u), { force: true });
+  for (const u of [sub.url, real.url]) await quitarMedio(u);
 });
 
 test("contenido: el docente edita lecciones, actividades y módulos (borrador → publicado)", async () => {
