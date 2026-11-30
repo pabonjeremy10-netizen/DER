@@ -338,8 +338,10 @@
   }
   /* Confeti de celebración (más confeti con más estrellas) */
   function confeti(cv, est) {
-    if (!cv || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const W = cv.width = cv.offsetWidth || innerWidth, H = cv.height = cv.offsetHeight || innerHeight, g = cv.getContext("2d");
+    if (!cv || !cv.getContext || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;   // sin matchMedia = entorno de pruebas
+    let g = null; try { g = cv.getContext("2d"); } catch (e) { g = null; }
+    if (!g) return;                                              // sin canvas (p. ej. en las pruebas automáticas)
+    const W = cv.width = cv.offsetWidth || innerWidth, H = cv.height = cv.offsetHeight || innerHeight;
     const cols = ["#ffb020", "#5fd3a6", "#2f6bff", "#ff5a3c", "#f0f0ee"];
     const ps = Array.from({ length: 70 * est }, () => ({ x: Math.random() * W, y: -20 - Math.random() * H * 0.6, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, r: Math.random() * 6, w: 5 + Math.random() * 6, c: cols[Math.random() * cols.length | 0] }));
     const t0 = performance.now();
