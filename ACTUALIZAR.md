@@ -15,6 +15,26 @@
 
 **Atajo para la versión 23:** si ya tienes la v22 de DER funcionando, basta con reemplazar la carpeta `simulador` por la nueva y copiar `Iniciar DER.bat` (raíz) y `assets\logo\der.ico`. No hay cambios en la base de datos ni en el backend. El archivo de la página se debe seguir llamando `index.html`.
 
+## Versión 27 (piloto realista, tutor con clave desde la plataforma y chat más cómodo)
+
+**Para publicarla:** copia los archivos encima de tu carpeta del repositorio, haz *Commit* y *Push*. No hay cambios en la base de datos (la clave se guarda en la tabla `ajustes_generales`, que ya existe).
+
+- **Tutor: la clave de Gemini se cambia desde la plataforma.** En *Ajustes › Tutor con inteligencia artificial* el **administrador** pega una clave nueva y pulsa «Probar y guardar clave»: el servidor la prueba con Google antes de guardarla y la guarda **cifrada** (AES-256-GCM con una llave que sale de `JWT_SECRETO`). Ya no hace falta entrar a Render para cambiarla. Si se quita, vuelve a usar `GEMINI_API_KEY` del servidor.
+- **Tutor: causa del error a la vista.** Si Google rechaza la clave, docente y administrador ven la causa en palabras simples (clave bloqueada por quedar expuesta, borrada o mal copiada, con restricciones, API apagada, proyecto suspendido…). Botón «Revisar conexión con Google». El estudiante solo ve «El tutor no está disponible en este momento. Avísale a tu docente.»
+- **Chat del tutor:** ventana más grande y cuadro de escritura de 3 líneas que crece hasta 200 px, con letra de 15,5 px, contador de caracteres y las sugerencias se esconden mientras escribes. Si una pregunta falla, vuelve al cuadro completa y visible.
+- **Piloto de la pista (simulador/js/piloto.js):** cuerpo con volumen real (pecho, cintura, cadera, bíceps, cuádriceps, pantorrillas), traje de cuero con franjas, costuras, perforado y «DER» en la espalda; protecciones rígidas (hombros, codos, rodillas, espinilleras) y deslizadores; guantes con cinco dedos articulados (índice y medio en el embrague y el freno); botas con suela, puntera y talonera; casco con forma real, mentonera, visor iridiscente con marco, ventilaciones y alerón.
+- **Piloto vivo:** respira más rápido después de un esfuerzo, la cabeza se estabiliza y mira la curva, el viento la sacude a alta velocidad, se agacha detrás de la cúpula, carga los brazos al frenar y abre la rodilla interior en las curvas. **Detenido baja el pie izquierdo al piso** (la moto se apoya un poco en él), se endereza, mira a los lados y cambia el peso. Al cambiar de marcha corta el gas, usa el embrague y golpea la palanca.
+
+## Versión 26 (gráficos nuevos de la pista de pruebas)
+
+Solo cambia el simulador: `simulador/simulador.html`, `simulador/js/manejo.js`, `simulador/js/pista.js`, `simulador/js/piloto.js` y el archivo nuevo `simulador/js/entorno.js`. No hay cambios en la base de datos.
+
+- Cielo con gradiente, sol y nubes animadas; niebla exponencial; reflejos del cielo en metales y visor; sombras suaves.
+- Terreno con colinas, asfalto con grano, huellas de goma, grietas y pintura gastada; bordillos de concreto, orillas de grava, guardarraíles, hierba que se mece, árboles de copas orgánicas y cordillera en la bruma.
+- Piloto nuevo con cinemática inversa: manos en los puños y pies en los posapiés; se cuelga en las curvas, mira el vértice, respira, vibra con el motor, se echa atrás al acelerar y adelante al frenar; acciona el embrague con la mano izquierda y la palanca con el pie izquierdo.
+- Sensación de velocidad: el ángulo de visión se abre con los km/h, la cámara vibra con las rpm, líneas de viento, humo del escape y humo de llanta al patinar en la salida.
+- Los ajustes de luz, colores, niebla y vegetación están juntos al inicio de `simulador/js/entorno.js` (objeto `AJUSTES`).
+
 ## Versión 25 (mejoras pedidas: acceso, tutor, cambio de aceite, pista de pruebas, Google)
 
 **Para publicarla:** copia los archivos nuevos encima de tu carpeta del repositorio (la que está conectada a GitHub Desktop), haz *Commit* y *Push*. Render la publica solo en 2 a 4 minutos. **No hay que correr `db:setup` en TiDB**: al arrancar, el servidor agrega solo la columna nueva (`tutor_consultas.respuesta`). En el PC sí puedes correr `npm run db:setup` si quieres.

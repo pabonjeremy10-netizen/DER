@@ -138,7 +138,7 @@
           <button class="btn primary" type="submit">Entrar</button>
         </form>
         <div class="social" id="social" hidden>
-          <p class="social-o"><span>o entra con tu correo de</span></p>
+          <p class="social-o"><span>o continúa con Google</span></p>
           <div id="google-btn" class="google-btn"></div>
           <p class="error" id="social-error" role="alert"></p>
         </div>
@@ -179,7 +179,7 @@
           <button class="btn primary" type="submit">Crear mi cuenta</button>
         </form>
         <div class="social" id="social-reg" hidden>
-          <p class="social-o"><span>o regístrate con tu correo de</span></p>
+          <p class="social-o"><span>o crea tu cuenta con Google</span></p>
           <p class="hint">Con Google no escribes nombre ni correo: llena arriba solo la contraseña y la pregunta de seguridad, y pulsa el botón. Después entras como quieras: con Google o con correo y contraseña.</p>
           <p class="hint" id="social-reg-doc" hidden>Docente: escribe también tu institución y materia. Tu solicitud llega al administrador.</p>
           <div id="google-btn-reg" class="google-btn"></div>
@@ -368,11 +368,22 @@
         <h2>Tutor con inteligencia artificial</h2>
         <p class="muted">Un asistente que <b>explica y da pistas</b>, pero no entrega las respuestas de actividades ni evaluaciones. Se pausa solo mientras el estudiante presenta una evaluación.</p>
         <p id="tut-conf"></p>
+        <p id="tut-problema" class="tut-problema" role="alert" hidden></p>
+        <div id="tut-clave-box" class="tut-clave" hidden>
+          <label class="field"><span>Clave de Gemini (Google AI Studio)</span>
+            <input id="tut-clave" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí la clave nueva (empieza por AIza…)"></label>
+          <div class="cta-row">
+            <button class="btn primary" id="tut-clave-save" type="button">Probar y guardar clave</button>
+            <button class="btn" id="tut-clave-del" type="button">Usar la del servidor</button>
+          </div>
+          <p class="muted tut-nota">Se prueba con Google antes de guardarla y queda <b>cifrada</b> en la base de datos: no se ve en los respaldos ni se muestra completa. Créala gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> y no la compartas por chat ni la subas a GitHub.</p>
+          <p id="tut-clave-msg" class="msg" role="status"></p>
+        </div>
         <div class="tut-row">
           <label class="switch"><input type="checkbox" id="tut-activo"><span>Tutor encendido para los estudiantes</span></label>
           <label class="field" style="max-width:240px"><span>Preguntas por estudiante cada 24 horas</span><input id="tut-limite" type="number" min="1" max="500"></label>
         </div>
-        <div class="cta-row"><button class="btn primary" id="tut-save">Guardar tutor</button><button class="btn" id="tut-probar" type="button">Probar el tutor</button></div>
+        <div class="cta-row"><button class="btn primary" id="tut-save">Guardar tutor</button><button class="btn" id="tut-probar" type="button">Probar el tutor</button><button class="btn" id="tut-diag" type="button">Revisar conexión con Google</button></div>
         <p id="tut-msg" class="msg" role="status"></p>
       </div>
     </section>

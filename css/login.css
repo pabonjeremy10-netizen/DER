@@ -50,5 +50,9 @@
 .social { margin-top: 14px; display: grid; justify-items: center; gap: 8px; }
 .social-o { width: 100%; display: flex; align-items: center; gap: 10px; margin: 0; color: var(--muted); font-size: 12.5px; }
 .social-o::before, .social-o::after { content: ""; flex: 1; height: 1px; background: var(--line2, rgba(255,255,255,.15)); }
-.google-btn { min-height: 44px; display: flex; justify-content: center; }
+/* Botón oficial de Google. La página usa color-scheme oscuro y el botón (un iframe de Google) es claro:
+   si no coinciden, el navegador le pinta un fondo blanco opaco alrededor. Con esto queda transparente. */
+.google-btn { min-height: 44px; width: 100%; display: flex; justify-content: center; color-scheme: light; }
+.google-btn iframe { color-scheme: light; background: transparent !important; }
+.google-btn > div { border-radius: 999px; }
 .social .error:empty { display: none; }

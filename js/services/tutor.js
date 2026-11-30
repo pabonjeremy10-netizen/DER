@@ -22,6 +22,22 @@
     async guardarAjustes({ activo, limite }) {
       try { return { ok: true, ...(await App.Api.put("/ajustes/tutor", { activo, limite })) }; }
       catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    // Administrador: guardar la clave de Gemini en la plataforma (se prueba antes y se guarda cifrada)
+    async guardarClave(clave) {
+      try { return { ok: true, ...(await App.Api.put("/ajustes/tutor/clave", { clave })) }; }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+    // Administrador: volver a usar la clave del servidor (.env)
+    async quitarClave() {
+      try { return { ok: true, ...(await App.Api.del("/ajustes/tutor/clave")) }; }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+    // Docente o administrador: ¿la clave que se usa hoy funciona? → { ok, mensaje | motivo }
+    async diagnostico() {
+      try { return await App.Api.post("/ajustes/tutor/diagnostico", {}); }
+      catch (e) { return { ok: false, motivo: e.message }; }
     }
   };
 })(window.App);

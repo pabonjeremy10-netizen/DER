@@ -3640,7 +3640,7 @@ new Response(new Blob([base64ToArrayBuffer(MODEL_B64)]).stream().pipeThrough(new
     pruebaManejo: () => { if (manejo) manejo.iniciar({ modo: "prueba", origen: "aceite", titulo: "el cambio de aceite" }); } });
   try {
     manejo = crearManejo({ scene, camera, controls, renderer, sim, CFG, flyTo, LS, IS_CHALLENGE, app: $("#app"), setGear, toggleEngine, flash,
-      estado: statusText, fx: () => ws.fx, sfx: (n) => audio.sfx(n), rayosX: ponerRayosX, motoObjetos: objetosDeLaMoto, preparar: prepararManejo });
+      estado: statusText, fx: () => ws.fx, sfx: (n) => audio.sfx(n), rayosX: ponerRayosX, motoObjetos: objetosDeLaMoto, preparar: prepararManejo, calidad: () => $("#quality").value });
   } catch (e) { console.warn("Pista de pruebas no disponible", e); $("#btn-manejo").hidden = true; }
   setupRigs();
   wsInit();
@@ -3706,7 +3706,7 @@ function animate() {
   if (aceite) aceite.tick(dt);
   if (vistaE) { vistaE.setActivo(simReady && currentSystem === "electrico" && !explode.on && !escena.activa && !ws.on); vistaE.tick(dt, { motorEncendido: sim.on }); }
   /* Sombras: se recalculan solo cuando algo se mueve (ahorra mucho trabajo a la tarjeta gráfica) */
-  if (simReady && (sim.on || sim.starting || sim.v > 0.01 || drag || herr.ocupado() || explode.items.length || reparacion.name || Object.values(ws.items).some((it) => it.anim))) shadowDirty = 2;
+  if (simReady && (enManejo() || sim.on || sim.starting || sim.v > 0.01 || drag || herr.ocupado() || explode.items.length || reparacion.name || Object.values(ws.items).some((it) => it.anim))) shadowDirty = 2;
   if (shadowDirty > 0) { renderer.shadowMap.needsUpdate = true; shadowDirty--; }
   medirFluidez(dt);
   stepCamDir(dt);

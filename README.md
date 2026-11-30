@@ -184,7 +184,7 @@ Un asistente educativo para los estudiantes (botón «¿Dudas? Pregúntale al tu
 - **Conoce el curso:** el servidor le pasa el texto y las ideas clave de la lección donde está el estudiante.
 - **Reglas que la IA no puede saltarse** (las aplica el servidor antes de llamarla): se pausa mientras el estudiante tiene una evaluación abierta, tiene un límite de preguntas cada 24 horas y el docente lo puede apagar en «Ajustes».
 - **El docente ve las dudas** de los estudiantes en «Reportes de uso» (qué preguntan y en qué módulo), para reforzar esos temas en clase.
-- **Seguridad de la clave:** la clave de Gemini va solo en `backend/.env` (`GEMINI_API_KEY`). El navegador le pregunta a nuestro servidor y el servidor a Google: la clave nunca llega al navegador.
+- **Seguridad de la clave:** la clave de Gemini va en `backend/.env` (`GEMINI_API_KEY`) o la guarda el administrador desde *Ajustes* (cifrada en la base de datos; tiene prioridad sobre la del `.env`). El navegador le pregunta a nuestro servidor y el servidor a Google: la clave nunca llega al navegador.
 - Se guarda solo la pregunta (no la respuesta) en la tabla `tutor_consultas`.
 
 ## Límites conocidos

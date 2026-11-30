@@ -154,9 +154,20 @@
     $("#set-save").hidden = !App.Auth.can(user, "ajustes.editar");
     const e = await App.Tutor.estado();
     $("#tut-activo").checked = e.activo; $("#tut-limite").value = e.limite;
-    $("#tut-conf").innerHTML = e.configurado
-      ? `<span class="chip ok">Conectado a Gemini</span> La clave está en el servidor (archivo <code>.env</code>).`
-      : `<span class="chip warn">Falta la clave de Gemini</span> Pon <code>GEMINI_API_KEY</code> en el archivo <code>backend/.env</code> y reinicia el servidor (ver ACTUALIZAR.md).`;
+    pintarClave(e);
+  }
+
+  /** Estado de la clave de Gemini: de dónde sale, si Google la rechazó y (solo admin) el campo para cambiarla. */
+  function pintarClave(e) {
+    const fin = e.claveFin ? ` <code>${esc(e.claveFin)}</code>` : "";
+    const donde = e.origen === "plataforma" ? `Clave guardada en la plataforma${fin}.` : e.origen === "servidor" ? `Clave del servidor (<code>GEMINI_API_KEY</code>)${fin}.` : "";
+    $("#tut-conf").innerHTML = !e.configurado
+      ? `<span class="chip warn">Falta la clave de Gemini</span> ${user.rol === "admin" ? "Pégala aquí abajo" : "El administrador debe ponerla en Ajustes"} o ponla como <code>GEMINI_API_KEY</code> en el servidor.`
+      : e.problema ? `<span class="chip warn">Google rechazó la clave</span> ${donde}` : `<span class="chip ok">Conectado a Gemini</span> ${donde}`;
+    $("#tut-problema").hidden = !e.problema;
+    $("#tut-problema").textContent = e.problema ? "Causa: " + e.problema : "";
+    $("#tut-clave-box").hidden = user.rol !== "admin";
+    $("#tut-clave-del").hidden = e.origen !== "plataforma";
     $("#tut-probar").disabled = !e.configurado;
   }
 
@@ -239,6 +250,27 @@
         setMessage("#tut-msg", r.ok ? `Tutor ${r.activo ? "encendido" : "apagado"} · ${r.limite} preguntas por estudiante cada 24 horas.` : r.error, !r.ok);
       }));
       $("#tut-probar").addEventListener("click", () => App.TutorUI.abrir({ prueba: true }));
+      $("#tut-diag").addEventListener("click", guard(async () => {
+        setMessage("#tut-msg", "Preguntándole a Google…", false);
+        const r = await App.Tutor.diagnostico();
+        setMessage("#tut-msg", r.ok ? r.mensaje : r.motivo, !r.ok);
+        pintarClave(await App.Tutor.estado());
+      }));
+      $("#tut-clave-save").addEventListener("click", guard(async () => {
+        const campo = $("#tut-clave");
+        if (!campo.value.trim()) { setMessage("#tut-clave-msg", "Pega primero la clave.", true); campo.focus(); return; }
+        setMessage("#tut-clave-msg", "Probando la clave con Google…", false);
+        const r = await App.Tutor.guardarClave(campo.value.trim());
+        if (r.ok) { campo.value = ""; setMessage("#tut-msg", "", false); }
+        setMessage("#tut-clave-msg", r.ok ? r.mensaje : r.error, !r.ok);
+        if (r.ok) pintarClave(await App.Tutor.estado());
+      }));
+      $("#tut-clave-del").addEventListener("click", guard(async () => {
+        if (!confirm("¿Quitar la clave guardada en la plataforma y volver a usar la del servidor?")) return;
+        const r = await App.Tutor.quitarClave();
+        setMessage("#tut-clave-msg", r.ok ? r.mensaje : r.error, !r.ok);
+        if (r.ok) pintarClave(await App.Tutor.estado());
+      }));
 
       // Probar los desafíos como supervisor (no se registra nada)
       $("#chal-preview").addEventListener("click", (e) => {

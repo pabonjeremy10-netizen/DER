@@ -95,6 +95,9 @@ r.post("/tutor/preguntar", limiteTutor, async (req, res) => res.json(await tutor
 r.get("/tutor/historial", async (req, res) => res.json(await tutor.historial(req.usuario, req.query || {})));
 r.get("/tutor/dudas", requierePermiso("progreso.ver"), async (_req, res) => res.json(await tutor.dudas()));
 r.put("/ajustes/tutor", requierePermiso("ajustes.editar"), async (req, res) => res.json(await tutor.guardarAjustes(req.body || {})));
+r.post("/ajustes/tutor/diagnostico", requierePermiso("ajustes.editar"), async (_req, res) => res.json(await tutor.diagnostico()));
+r.put("/ajustes/tutor/clave", soloRol("admin"), async (req, res) => res.json(await tutor.guardarClave(req.body || {})));
+r.delete("/ajustes/tutor/clave", soloRol("admin"), async (_req, res) => res.json(await tutor.quitarClave()));
 
 // ---- Curso y progreso ----
 r.get("/curso", async (req, res) => res.json(await curso.obtener(req.usuario.rol !== "estudiante")));

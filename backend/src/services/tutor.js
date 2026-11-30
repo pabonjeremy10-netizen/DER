@@ -12,12 +12,16 @@
        texto e ideas clave), así responde con el material del curso.
      · Las instrucciones (SISTEMA) le piden enseñar, no resolver: explica conceptos,
        da pistas y hace preguntas; no entrega respuestas de actividades ni evaluaciones.
-     · Se guarda solo la PREGUNTA (para el límite diario y para que el docente vea
-       las dudas más comunes). Las respuestas no se guardan.
+     · Se guarda la pregunta y la respuesta (límite diario, historial del estudiante
+       y dudas más comunes para el docente).
+     · La clave de Gemini puede venir de dos lugares: la que el ADMINISTRADOR guarda
+       desde «Ajustes» (cifrada en la base de datos) o la del archivo .env. Si las dos
+       existen, se usa la de la plataforma.
    ===================================================================== */
+const crypto = require("crypto");
 const { consultar, uno } = require("../db/pool");
 const { error } = require("../utils/http");
-const { gemini } = require("../config/env");
+const { gemini, jwt } = require("../config/env");
 
 const URL_API = "https://generativelanguage.googleapis.com/v1beta/models/";
 const MAX_PREGUNTA = 600;      // caracteres por pregunta
@@ -72,16 +76,74 @@ async function guardarAjustes({ activo, limite }) {
 const usadasHoy = async (idUsuario) =>
   Number((await uno("SELECT COUNT(*) AS n FROM tutor_consultas WHERE id_usuario = ? AND creado_en > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 24 HOUR)", [idUsuario])).n) || 0;
 
+/* ---------- La clave de Gemini ----------
+   El administrador puede guardar una clave desde «Ajustes» sin entrar al servidor (Render).
+   Se guarda CIFRADA (AES-256-GCM) con una llave que sale de JWT_SECRETO: quien vea la base de
+   datos o un respaldo .sql no puede leerla. Nunca se devuelve completa al navegador. */
+const CLAVE_BD = "tutor_clave_gemini";
+const llaveCifrado = () => crypto.createHash("sha256").update("der-tutor-gemini|" + jwt.secreto).digest();
+function cifrar(texto) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", llaveCifrado(), iv);
+  const datos = Buffer.concat([c.update(String(texto), "utf8"), c.final()]);
+  return "v1:" + Buffer.concat([iv, c.getAuthTag(), datos]).toString("base64");
+}
+function descifrar(guardado) {
+  try {
+    if (!/^v1:/.test(guardado || "")) return null;
+    const b = Buffer.from(guardado.slice(3), "base64");
+    const d = crypto.createDecipheriv("aes-256-gcm", llaveCifrado(), b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
+  } catch (e) { return null; }                                  // otro JWT_SECRETO o dato dañado
+}
+let cacheClave = null;                                          // lo leído de la base: { guardada, ilegible, hasta } (1 minuto)
+async function claveActual() {
+  if (!cacheClave || cacheClave.hasta < Date.now()) {
+    let guardada = null, ilegible = false;
+    try {
+      const f = await uno("SELECT valor FROM ajustes_generales WHERE clave = ?", [CLAVE_BD]);
+      if (f && f.valor) { guardada = descifrar(f.valor); ilegible = !guardada; }
+    } catch (e) { /* base sin la tabla: se usa el .env */ }
+    cacheClave = { guardada, ilegible, hasta: Date.now() + 60000 };
+  }
+  const { guardada, ilegible } = cacheClave;
+  const r = guardada ? { clave: guardada, origen: "plataforma" } : gemini.clave ? { clave: gemini.clave, origen: "servidor" } : { clave: "", origen: null };
+  return { ...r, ilegible };
+}
+const finDe = (k) => (k ? "…" + k.slice(-4) : "");
+
+/** Traduce el rechazo de Google a una causa entendible (para el administrador y el docente). */
+function motivoClave(estado, msg) {
+  const m = String(msg || "");
+  if (/leak/i.test(m)) return "Google bloqueó esta clave porque quedó expuesta (se publicó o se compartió). Hay que crear una clave nueva y no compartirla.";
+  if (/expired/i.test(m)) return "La clave venció. Crea una nueva en Google AI Studio.";
+  if (/API_KEY_INVALID|api key not valid|invalid api key/i.test(m)) return "La clave no existe: fue borrada, cambiada o está mal copiada. Crea una nueva en Google AI Studio.";
+  if (/referer|referrer|ip address|android|ios app/i.test(m)) return "La clave tiene restricciones (sitios, IP o apps) que no dejan usarla desde el servidor. Quita esas restricciones o crea una clave nueva.";
+  if (/SERVICE_DISABLED|has not been used|is disabled|not enabled/i.test(m)) return "El proyecto de Google de esta clave tiene apagada la API de Gemini (Generative Language API).";
+  if (/suspend|billing|CONSUMER_SUSPENDED|denied access/i.test(m)) return "Google suspendió el proyecto de esta clave o le negó el acceso.";
+  if (/location|region|country/i.test(m)) return "Gemini no está disponible para la región desde donde se conecta el servidor.";
+  return `Google rechazó la clave (error ${estado})${m ? ": " + m.slice(0, 160) : "."}`;
+}
+let ultimoProblema = null;                                      // { motivo, fecha } — se borra cuando el tutor vuelve a responder
+
 /** Lo que necesita saber la pantalla: si está configurado, encendido y cuántas preguntas le quedan. */
 async function estado(usuario) {
   const aj = await leerAjustes();
   const estudiante = usuario.rol === "estudiante";
   let usadas = 0;
   if (estudiante) { try { usadas = await usadasHoy(usuario.id); } catch (e) { usadas = 0; } }
-  return {
-    configurado: !!gemini.clave, activo: aj.activo, limite: aj.limite,
+  const k = await claveActual();
+  const r = {
+    configurado: !!k.clave, activo: aj.activo, limite: aj.limite,
     restantes: estudiante ? Math.max(0, aj.limite - usadas) : null
   };
+  if (!estudiante) {                                            // solo para docente y administrador
+    r.origen = k.origen;
+    r.problema = k.ilegible ? "La clave guardada en la plataforma no se pudo leer con este servidor (cambió JWT_SECRETO). Vuelve a guardarla." : ultimoProblema ? ultimoProblema.motivo : null;
+    if (usuario.rol === "admin") r.claveFin = finDe(k.clave);
+  }
+  return r;
 }
 
 /* ---------- Contexto: dónde está el estudiante ---------- */
@@ -130,14 +192,14 @@ function ajustePensamiento(modelo) {
 }
 
 /** Una petición a un modelo. Devuelve { res, datos } o lanza { tipo: "tiempo" | "red", causa }. */
-async function pedir(modelo, sistema, contenidos) {
+async function pedir(modelo, sistema, contenidos, clave) {
   const pensamiento = ajustePensamiento(modelo);
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ESPERA_MS);
   const t0 = Date.now();
   try {
     const res = await fetch(URL_API + encodeURIComponent(modelo) + ":generateContent", {
       method: "POST", signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", "x-goog-api-key": gemini.clave },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": clave },
       body: JSON.stringify({
         system_instruction: { parts: [{ text: sistema }] },
         contents: contenidos,
@@ -153,7 +215,7 @@ async function pedir(modelo, sistema, contenidos) {
   } finally { clearTimeout(t); }
 }
 
-async function llamarGemini(sistema, contenidos) {
+async function llamarGemini(sistema, contenidos, clave, verCausa) {
   const lista = modeloQueFunciona && gemini.modelos.includes(modeloQueFunciona) ? [modeloQueFunciona, ...gemini.modelos.filter((m) => m !== modeloQueFunciona)] : gemini.modelos;
   let ultimo = null, tiempoAgotado = false, saturado = false;
   const inicio = Date.now();
@@ -161,10 +223,10 @@ async function llamarGemini(sistema, contenidos) {
     if (tiempoAgotado && Date.now() - inicio > 30000) break;     // el estudiante no debe esperar más de ~50 s en total
     let r;
     try {
-      r = await pedir(modelo, sistema, contenidos);
+      r = await pedir(modelo, sistema, contenidos, clave);
       // Si el modelo no reconoce el ajuste de pensamiento, se repite la pregunta sin él.
       if (r.res.status === 400 && r.pensamiento && /thinking/i.test((r.datos.error && r.datos.error.message) || "")) {
-        sinPensar.add(modelo); r = await pedir(modelo, sistema, contenidos);
+        sinPensar.add(modelo); r = await pedir(modelo, sistema, contenidos, clave);
       }
     } catch (e) {
       if (e.tipo === "tiempo") {
@@ -175,13 +237,17 @@ async function llamarGemini(sistema, contenidos) {
       throw error(503, "El tutor no puede conectarse a internet ahora mismo. Inténtalo más tarde.");
     }
     const { res, datos } = r;
-    if (res.ok) { modeloQueFunciona = modelo; return datos; }
+    if (res.ok) { modeloQueFunciona = modelo; ultimoProblema = null; return datos; }
     const msg = (datos.error && datos.error.message) || res.statusText;
     ultimo = { estado: res.status, msg };
     if (res.status === 404) { console.warn(`[tutor] El modelo ${modelo} no está disponible; se prueba el siguiente.`); continue; }
     if (res.status === 429) throw error(429, "El tutor recibió muchas preguntas en poco tiempo (límite de Google). Espera un minuto y vuelve a intentarlo.");
-    if (res.status === 400 && /api key|API_KEY/i.test(msg)) { console.warn("[tutor] La clave GEMINI_API_KEY no es válida:", msg); throw error(503, "El tutor no está bien configurado. Avísale al administrador."); }
-    if (res.status === 401 || res.status === 403) { console.warn("[tutor] Gemini rechazó la clave o el proyecto:", msg); throw error(503, "El tutor no está bien configurado. Avísale al administrador."); }
+    if ((res.status === 400 && /api key|API_KEY/i.test(msg)) || res.status === 401 || res.status === 403) {
+      const motivo = motivoClave(res.status, msg);
+      ultimoProblema = { motivo, fecha: new Date().toISOString() };
+      console.warn("[tutor] Google rechazó la clave de Gemini:", msg);
+      throw error(503, verCausa ? "El tutor no funciona: " + motivo + " Cámbiala en Ajustes › Tutor con inteligencia artificial." : "El tutor no está disponible en este momento. Avísale a tu docente o al administrador.");
+    }
     if (res.status >= 500) { saturado = true; console.warn(`[tutor] Gemini (${modelo}) tuvo un error ${res.status}; se prueba el siguiente modelo.`, msg); continue; }
     console.warn(`[tutor] Gemini respondió ${res.status}:`, msg);
     throw error(502, "El tutor no pudo responder esta vez. Inténtalo de nuevo.");
@@ -225,7 +291,8 @@ async function preguntar(usuario, datos) {
   const mensaje = String(datos.mensaje || "").replace(/\s+\n/g, "\n").trim();
   if (mensaje.length < 2) throw error(400, "Escribe tu pregunta.");
   if (mensaje.length > MAX_PREGUNTA) throw error(400, `Tu pregunta es muy larga: máximo ${MAX_PREGUNTA} caracteres.`);
-  if (!gemini.clave) throw error(503, "El tutor todavía no está configurado. El administrador debe poner la clave GEMINI_API_KEY en el archivo .env del servidor.");
+  const k = await claveActual();
+  if (!k.clave) throw error(503, "El tutor todavía no está configurado. El administrador debe poner la clave de Gemini en Ajustes › Tutor con inteligencia artificial.");
   const aj = await leerAjustes();
   const estudiante = usuario.rol === "estudiante";
   if (!aj.activo && estudiante) throw error(403, "Tu docente apagó el tutor por ahora.");
@@ -241,7 +308,7 @@ async function preguntar(usuario, datos) {
 
   const ctx = await contextoDe(datos.contexto);
   const sistema = SISTEMA + (ctx.texto ? "\n\nCONTEXTO DEL CURSO (dónde está el estudiante ahora):\n" + ctx.texto : "");
-  const respuesta = textoDeRespuesta(await llamarGemini(sistema, armarContenidos(datos.historial, mensaje)));
+  const respuesta = textoDeRespuesta(await llamarGemini(sistema, armarContenidos(datos.historial, mensaje), k.clave, !estudiante));
 
   let texto = respuesta.texto;
   if (!texto) texto = respuesta.bloqueada
@@ -281,4 +348,50 @@ async function dudas() {
   return { recientes, porModulo: porModulo.map((f) => ({ modulo: f.modulo, cantidad: Number(f.cantidad) })) };
 }
 
-module.exports = { estado, preguntar, historial, dudas, leerAjustes, guardarAjustes, textoDeRespuesta, armarContenidos, ajustePensamiento, SISTEMA, URL_API };
+/* ---------- Administrador: guardar, quitar y revisar la clave ---------- */
+/** Pregunta a Google si la clave sirve (lista de modelos: no gasta cuota). Devuelve { ok, motivo, ms }. */
+async function revisarClave(clave) {
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 15000), t0 = Date.now();
+  try {
+    const res = await fetch(URL_API.replace(/\/$/, "") + "?pageSize=1", { headers: { "x-goog-api-key": clave }, signal: ctrl.signal });
+    let datos = {}; try { datos = await res.json(); } catch (e) { datos = {}; }
+    if (res.ok) return { ok: true, ms: Date.now() - t0 };
+    return { ok: false, motivo: motivoClave(res.status, datos.error && datos.error.message) };
+  } catch (e) {
+    return { ok: false, red: true, motivo: e.name === "AbortError" ? "Google no respondió a tiempo. Revisa la conexión a internet del servidor." : "El servidor no pudo conectarse con Google (" + ((e.cause && (e.cause.code || e.cause.message)) || e.message) + ")." };
+  } finally { clearTimeout(t); }
+}
+
+async function guardarClave(datos) {
+  const clave = String((datos && datos.clave) || "").trim();
+  if (!clave) throw error(400, "Pega la clave de Gemini.");
+  if (clave.length < 30 || clave.length > 100 || /\s|["'<>]/.test(clave)) throw error(400, "Esa clave no parece válida: cópiala completa desde Google AI Studio, sin espacios ni comillas.");
+  const r = await revisarClave(clave);
+  if (!r.ok) throw error(r.red ? 503 : 400, r.motivo);
+  await consultar("INSERT INTO ajustes_generales (clave, valor) VALUES (?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor)", [CLAVE_BD, cifrar(clave)]);
+  cacheClave = null; ultimoProblema = null; modeloQueFunciona = null;
+  return { origen: "plataforma", claveFin: finDe(clave), mensaje: "Clave guardada y probada: el tutor ya puede responder." };
+}
+
+async function quitarClave() {
+  await consultar("DELETE FROM ajustes_generales WHERE clave = ?", [CLAVE_BD]);
+  cacheClave = null; ultimoProblema = null;
+  const k = await claveActual();
+  return { origen: k.origen, claveFin: finDe(k.clave),
+    mensaje: k.clave ? "Se quitó la clave de la plataforma: ahora se usa la del servidor (.env)." : "Se quitó la clave. El tutor queda sin clave hasta que pongas una." };
+}
+
+/** «Revisar conexión» en Ajustes: dice en palabras simples si la clave que se usa hoy funciona. */
+async function diagnostico() {
+  const k = await claveActual();
+  if (k.ilegible && !k.clave) return { ok: false, origen: null, motivo: "La clave guardada no se pudo leer con este servidor (cambió JWT_SECRETO). Vuelve a guardarla." };
+  if (!k.clave) return { ok: false, origen: null, motivo: "No hay clave de Gemini. Pégala aquí abajo o ponla como GEMINI_API_KEY en el servidor." };
+  const r = await revisarClave(k.clave);
+  if (r.ok) ultimoProblema = null; else if (!r.red) ultimoProblema = { motivo: r.motivo, fecha: new Date().toISOString() };
+  const de = k.origen === "plataforma" ? "la clave guardada en la plataforma" : "la clave del servidor (GEMINI_API_KEY)";
+  return r.ok
+    ? { ok: true, origen: k.origen, mensaje: `Todo bien: Google aceptó ${de} (${finDe(k.clave)}) y respondió en ${(r.ms / 1000).toFixed(1)} s.` }
+    : { ok: false, origen: k.origen, motivo: `Con ${de} (${finDe(k.clave)}): ${r.motivo}` };
+}
+
+module.exports = { estado, preguntar, historial, dudas, leerAjustes, guardarAjustes, guardarClave, quitarClave, diagnostico, motivoClave, textoDeRespuesta, armarContenidos, ajustePensamiento, SISTEMA, URL_API, _cifrado: { cifrar, descifrar } };

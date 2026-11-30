@@ -268,3 +268,39 @@ export function tramosBordillo(p) {
   }
   return res;
 }
+
+/* ---------- Relieve del terreno (puro, sin Three.js) ----------
+   Ruido "value noise" suave con varias octavas. La vía y sus orillas quedan planas (y = 0) y el
+   terreno sube o baja poco a poco a partir de RELIEVE.plano metros de la vía. */
+export const RELIEVE = { plano: 16, rampa: 70, alto: 9, escala: 0.0065 };
+function hash2(ix, iz) {
+  let h = (ix * 374761393 + iz * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function ruidoValor(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const u = fx * fx * (3 - 2 * fx), w = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w;
+}
+/* fbm: suma de octavas, resultado entre 0 y 1 */
+export function ruido(x, z, octavas = 4) {
+  let s = 0, amp = 0.5, f = 1, tot = 0;
+  for (let o = 0; o < octavas; o++) { s += amp * ruidoValor(x * f, z * f); tot += amp; amp *= 0.5; f *= 2.03; }
+  return s / tot;
+}
+/* Altura del terreno en (x, z); d = distancia a la vía (distVia). Negativo cerca: queda bajo el asfalto. */
+export function alturaTerreno(x, z, d) {
+  if (d < RELIEVE.plano) return -0.1;
+  const t = Math.min(1, (d - RELIEVE.plano) / RELIEVE.rampa), suave = t * t * (3 - 2 * t);
+  const n = ruido(x * RELIEVE.escala, z * RELIEVE.escala, 4) - 0.35;            // más colinas que hoyos
+  return -0.1 + suave * n * RELIEVE.alto * (1 + Math.min(1, d / 400) * 2.2);    // lejos: colinas más altas
+}
+/* Distancia a la vía con búsqueda gruesa y luego fina (rápida para miles de puntos) */
+export function distViaRapida(p, x, z) {
+  let md = Infinity, mi = 0;
+  for (let i = 0; i < p.n; i += 12) { const d = (p.x[i] - x) ** 2 + (p.z[i] - z) ** 2; if (d < md) { md = d; mi = i; } }
+  for (let k = -12; k <= 12; k++) { const i = (mi + k + p.n) % p.n, d = (p.x[i] - x) ** 2 + (p.z[i] - z) ** 2; if (d < md) md = d; }
+  return Math.sqrt(md);
+}

@@ -81,8 +81,8 @@
         <div id="tutor-hist-lista" class="tt-hist-lista"></div></div>
       <div class="tt-msgs" id="tutor-msgs" aria-live="polite"></div>
       <div class="tt-chips" id="tutor-chips"></div>
-      <form class="tt-form" id="tutor-form"><textarea id="tutor-txt" rows="1" maxlength="600" placeholder="Escribe tu duda…" aria-label="Tu pregunta"></textarea>
-        <button class="btn primary" type="submit" aria-label="Enviar">Enviar</button></form>
+      <form class="tt-form" id="tutor-form"><textarea id="tutor-txt" rows="3" maxlength="600" placeholder="Escribe tu duda… (Enter envía · Shift + Enter hace un salto de línea)" aria-label="Tu pregunta"></textarea>
+        <div class="tt-enviar"><span class="tt-cuenta" id="tutor-cuenta" aria-live="polite"></span><button class="btn primary" type="submit" aria-label="Enviar">Enviar</button></div></form>
       <footer class="tt-pie"><span id="tutor-rest"></span><button type="button" class="linkbtn" id="tutor-nuevo">Nueva conversación</button></footer>`;
     document.body.append(fab, caja);
 
@@ -90,7 +90,7 @@
     caja.querySelector(".tt-x").addEventListener("click", () => App.TutorUI.cerrar());
     $("#tutor-form").addEventListener("submit", (e) => { e.preventDefault(); enviar($("#tutor-txt").value); });
     $("#tutor-txt").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(e.target.value); } });
-    $("#tutor-txt").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(120, e.target.scrollHeight) + "px"; });
+    $("#tutor-txt").addEventListener("input", ajustarCaja);
     $("#tutor-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-sug]"); if (b) enviar(b.dataset.sug); });
     caja.querySelectorAll("[data-tmodo]").forEach((b) => b.addEventListener("click", () => cambiarModo(b.dataset.tmodo)));
     $("#tutor-buscar").addEventListener("input", (e) => { histFiltro = e.target.value; pintarHistorial(); });
@@ -101,6 +101,16 @@
     });
     $("#tutor-nuevo").addEventListener("click", () => { chat = [{ rol: "tutor", texto: saludo() }]; guardar(); pintar(); $("#tutor-txt").focus(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierto) App.TutorUI.cerrar(); });
+  }
+
+  /** El cuadro crece con lo que se escribe (hasta 200 px) y muestra cuántos caracteres quedan. */
+  function ajustarCaja() {
+    const t = $("#tutor-txt"); if (!t) return;
+    t.style.height = "auto";
+    t.style.height = Math.min(200, Math.max(t.scrollHeight + 2, 0)) + "px";
+    const n = t.value.length, c = $("#tutor-cuenta");
+    if (c) { c.textContent = n ? `${n} / 600` : ""; c.classList.toggle("casi", n > 520); }
+    const chips = $("#tutor-chips"); if (chips) chips.classList.toggle("oculto", n > 0);   // al escribir, más espacio para leer
   }
 
   function pintar() {
@@ -158,7 +168,7 @@
     if (texto.length > 600) texto = texto.slice(0, 600);
     const historial = chat.filter((m) => m.rol !== "aviso").slice(-8);
     chat.push({ rol: "usuario", texto });
-    $("#tutor-txt").value = ""; $("#tutor-txt").style.height = "auto";
+    $("#tutor-txt").value = ""; ajustarCaja();
     ocupado = true; pintar();
     try {
       const r = await App.Tutor.preguntar(texto, historial, prueba ? {} : { pantalla: ctx.pantalla, modulo: ctx.modulo, leccion: ctx.leccion });
@@ -168,6 +178,7 @@
     } catch (e) {
       chat.pop();                                                    // la pregunta no contó: se devuelve al cuadro de texto
       $("#tutor-txt").value = texto;
+      requestAnimationFrame(ajustarCaja);
       chat.push({ rol: "aviso", texto: e && e.message ? e.message : "No se pudo hablar con el tutor." });
     } finally {
       ocupado = false; guardar(); pintar();
@@ -217,7 +228,7 @@
       if (!prueba && usuario && usuario.rol === "estudiante") {
         try { estado = await App.Tutor.estado(); pintar(); } catch (e) { /* sin conexión: se verá al preguntar */ }
       }
-      setTimeout(() => $("#tutor-txt").focus({ preventScroll: true }), 60);
+      setTimeout(() => { ajustarCaja(); $("#tutor-txt").focus({ preventScroll: true }); }, 60);
     },
     cerrar() {
       abierto = false;

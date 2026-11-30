@@ -217,8 +217,11 @@
               if (r.nueva && App.UI && App.UI.toast) App.UI.toast("Cuenta creada con tu correo de Google. ¡Bienvenido(a)!", "ok");
         }
       });
-      const ancho = Math.min(360, Math.max(220, ($("#login-card").clientWidth || 320) - 48));
-      const opciones = (texto, origen) => ({ theme: "filled_black", size: "large", shape: "pill", text: texto, locale: "es", width: ancho, logo_alignment: "left",
+      const ancho = Math.min(400, Math.max(220, ($("#login-card").clientWidth || 320) - 48));    // Google no deja más de 400 px
+      const claro = document.documentElement.getAttribute("data-theme") === "light";
+      /* Si el navegador ya tiene una sesión de Google, el botón muestra «Continuar como <nombre>» con la foto:
+         es el mismo botón (la flecha deja elegir otra cuenta). */
+      const opciones = (texto, origen) => ({ theme: claro ? "outline" : "filled_black", size: "large", shape: "pill", text: texto, locale: "es", width: ancho, logo_alignment: "center",
         click_listener: () => { desde = origen; } });
       window.google.accounts.id.renderButton($("#google-btn"), opciones("continue_with", "login"));
       $("#social").hidden = false;

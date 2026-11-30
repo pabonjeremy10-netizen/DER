@@ -10,12 +10,14 @@ const assert = require("node:assert/strict");
 const db = { ajustes: { tutor_activo: "1", tutor_limite_diario: "3" }, usadas: 0, examenAbierto: false, guardadas: [] };
 const pool = require("../src/db/pool");
 pool.consultar = async (sql, p) => {
+  if (/DELETE FROM ajustes_generales/.test(sql)) { delete db.ajustes[p[0]]; return {}; }
   if (/FROM ajustes_generales/.test(sql)) return Object.entries(db.ajustes).map(([clave, valor]) => ({ clave, valor }));
   if (/INSERT INTO tutor_consultas/.test(sql)) { db.guardadas.push(p); db.usadas++; return { insertId: db.guardadas.length }; }
   if (/INSERT INTO ajustes_generales/.test(sql)) { db.ajustes[p[0]] = p[1]; return {}; }
   return [];
 };
-pool.uno = async (sql) => {
+pool.uno = async (sql, p) => {
+  if (/FROM ajustes_generales WHERE clave = \?/.test(sql)) return db.ajustes[p[0]] ? { valor: db.ajustes[p[0]] } : null;
   if (/COUNT\(\*\) AS n FROM tutor_consultas/.test(sql)) return { n: db.usadas };
   if (/FROM intentos_evaluacion/.test(sql)) return db.examenAbierto ? { id_intento: 9 } : null;
   if (/FROM lecciones/.test(sql)) return { id: 5, modulo: 2, titulo: "La bujía", contenido: "La bujía produce la chispa que enciende la mezcla.", claves: '["Electrodo","Chispa"]' };
@@ -30,7 +32,7 @@ env.gemini.clave = "AIza-clave-de-prueba";
 env.gemini.modelos = ["modelo-retirado", "modelo-bueno"];
 let llamadas = [], respuestaGemini = null;
 global.fetch = async (url, op) => {
-  llamadas.push({ url, op, cuerpo: JSON.parse(op.body) });
+  llamadas.push({ url, op, cuerpo: op.body ? JSON.parse(op.body) : null });
   if (url.includes("modelo-lento")) return new Promise((_, rechazar) => op.signal.addEventListener("abort", () => { const e = new Error("aborted"); e.name = "AbortError"; rechazar(e); }));
   if (url.includes("modelo-retirado")) return { ok: false, status: 404, statusText: "Not Found", json: async () => ({ error: { message: "model not found" } }) };
   return respuestaGemini();
@@ -122,4 +124,36 @@ test("si Google está saturado (503) en todos los modelos, se avisa que reintent
   respuestaGemini = () => ({ ok: false, status: 503, json: async () => ({ error: { message: "This model is currently experiencing high demand." } }) });
   await assert.rejects(tutor.preguntar(estudiante, { mensaje: "Hola" }), (e) => e.estado === 503 && /mucha demanda/.test(e.message));
   assert.equal(db.usadas, 0);
+});
+
+test("clave de Gemini desde la plataforma: se prueba, se guarda cifrada y tiene prioridad", async () => {
+  respuestaGemini = () => ({ ok: false, status: 400, json: async () => ({ error: { message: "API key not valid. Please pass a valid API key." } }) });
+  await assert.rejects(tutor.guardarClave({ clave: "AIzaMala_000000000000000000000000000" }), (e) => e.estado === 400 && /no existe/.test(e.message));
+  assert.equal(db.ajustes.tutor_clave_gemini, undefined, "una clave rechazada no se guarda");
+  await assert.rejects(tutor.guardarClave({ clave: "corta" }), (e) => e.estado === 400);
+  respuestaGemini = () => ({ ok: true, status: 200, json: async () => ({ models: [] }) });
+  const r = await tutor.guardarClave({ clave: "AIzaBuena_1111111111111111111111wxyz" });
+  assert.equal(r.claveFin, "…wxyz");
+  assert.ok(db.ajustes.tutor_clave_gemini.startsWith("v1:") && !db.ajustes.tutor_clave_gemini.includes("Buena"), "se guarda cifrada");
+  respuestaGemini = ok("Respuesta con la clave nueva.");
+  llamadas = [];
+  await tutor.preguntar({ id: 1, rol: "admin" }, { mensaje: "Probando" });
+  assert.equal(llamadas.at(-1).op.headers["x-goog-api-key"], "AIzaBuena_1111111111111111111111wxyz", "la de la plataforma va primero");
+  const adm = await tutor.estado({ id: 1, rol: "admin" });
+  assert.equal(adm.origen, "plataforma"); assert.equal(adm.claveFin, "…wxyz");
+  const est = await tutor.estado(estudiante);
+  assert.equal(est.origen, undefined); assert.equal(est.claveFin, undefined, "el estudiante no ve nada de la clave");
+  await tutor.quitarClave();
+  assert.equal((await tutor.estado({ id: 1, rol: "admin" })).origen, "servidor");
+});
+
+test("la causa del rechazo se explica: al estudiante, mensaje general; al docente, la causa", async () => {
+  assert.match(tutor.motivoClave(403, "Your API key was reported as leaked. Please use another API key."), /expuesta/);
+  assert.match(tutor.motivoClave(400, "API key not valid. Please pass a valid API key."), /no existe/);
+  assert.match(tutor.motivoClave(403, "Requests from referer <empty> are blocked."), /restricciones/);
+  assert.match(tutor.motivoClave(403, "Generative Language API has not been used in project 1 before or it is disabled."), /apagada/);
+  respuestaGemini = () => ({ ok: false, status: 403, json: async () => ({ error: { message: "Your API key was reported as leaked." } }) });
+  await assert.rejects(tutor.preguntar(estudiante, { mensaje: "Hola" }), (e) => e.estado === 503 && !/expuesta/.test(e.message));
+  await assert.rejects(tutor.preguntar({ id: 1, rol: "docente" }, { mensaje: "Hola" }), (e) => e.estado === 503 && /expuesta/.test(e.message));
+  assert.match((await tutor.estado({ id: 1, rol: "docente" })).problema, /expuesta/);
 });

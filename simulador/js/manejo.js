@@ -19,6 +19,7 @@
 import * as THREE from "three";
 import * as P from "./pista.js";
 import { crearPiloto } from "./piloto.js";
+import { crearAtmosfera, crearMundoVisual, crearEfectos, AJUSTES } from "./entorno.js";
 
 const KMH = 3.6;
 const fmtT = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? "0" : ""}${s.toFixed(1)}`; };
@@ -51,28 +52,7 @@ export function crearManejo(ctx) {
   }
   let semilla = 7;
   const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
-  const texPasto = () => lienzo(256, 256, (g, w, h) => {
-    g.fillStyle = "#4d7631"; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) {
-      const v = rnd(); g.fillStyle = v < 0.33 ? "#3f6627" : v < 0.66 ? "#5a873a" : "#6b9446";
-      g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 2 + rnd() * 4);
-    }
-    for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(120,100,50,.10)"; g.beginPath(); g.arc(rnd() * w, rnd() * h, 6 + rnd() * 16, 0, 7); g.fill(); }
-  });
-  const texAsfalto = () => lienzo(256, 512, (g, w, h) => {
-    g.fillStyle = "#3a3c40"; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) { const v = 44 + rnd() * 40; g.fillStyle = `rgb(${v},${v},${v + 3})`; g.fillRect(rnd() * w, rnd() * h, 1, 1); }
-    g.fillStyle = "rgba(0,0,0,.16)"; g.fillRect(w * 0.25, 0, w * 0.1, h); g.fillRect(w * 0.65, 0, w * 0.1, h);   // huellas de llantas
-    g.fillStyle = "#e9e9e4"; g.fillRect(w * 0.03, 0, w * 0.022, h); g.fillRect(w * 0.948, 0, w * 0.022, h);      // líneas de borde
-    g.fillStyle = "#f2c230"; g.fillRect(w * 0.492, 0, w * 0.016, h * 0.4);                                       // línea central a trazos
-  }, [1, 1]);
-  const texBordillo = () => lienzo(32, 128, (g, w, h) => { g.fillStyle = "#d8261e"; g.fillRect(0, 0, w, h / 2); g.fillStyle = "#f4f4f0"; g.fillRect(0, h / 2, w, h / 2); });
   const texCuadros = () => lienzo(256, 64, (g, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? "#111" : "#f4f4f0"; g.fillRect(i * 16, j * 16, 16, 16); } }, [1, 1], false);
-  const texCielo = () => {
-    const c = document.createElement("canvas"); c.width = 8; c.height = 512; const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, "#5d8fcf"); gr.addColorStop(0.45, "#9cc0e6"); gr.addColorStop(0.62, "#cfdde8"); gr.addColorStop(1, "#c4cfc0");
-    g.fillStyle = gr; g.fillRect(0, 0, 8, 512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  };
   const texPancarta = () => lienzo(1024, 128, (g, w, h) => {
     g.fillStyle = "#15171b"; g.fillRect(0, 0, w, h); g.fillStyle = "#e8553f"; g.fillRect(0, h - 14, w, 14);
     g.fillStyle = "#fff"; g.font = "800 66px system-ui, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
@@ -130,17 +110,14 @@ export function crearManejo(ctx) {
     return g;
   }
 
+  /* Cielo, sol, niebla y reflejos (js/entorno.js). Se crean una sola vez. */
+  let efectos = null;
   function luces() {
     if (recursos) return;
-    recursos = { cielo: texCielo() };
-    /* Luz de exterior (cielo azul arriba, pasto abajo) y sol con sombra. La moto siempre está en el centro
-       de la escena, así la sombra solo se calcula en una caja pequeña alrededor de ella (barato). */
-    recursos.hemi = new THREE.HemisphereLight(0xdcecff, 0x4e5f3c, 0.95); recursos.hemi.visible = false; scene.add(recursos.hemi);
-    const sol = new THREE.DirectionalLight(0xfff1dc, 1.6); sol.position.set(-6, 14, 5); sol.visible = false;
-    sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02;
-    Object.assign(sol.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 40 });
-    sol.target.position.set(0, 0, 0); scene.add(sol.target); scene.add(sol);
-    recursos.sol = sol;
+    recursos = crearAtmosfera(ctx.renderer);
+    recursos.hemi.visible = recursos.sol.visible = false;
+    scene.add(recursos.cielo, recursos.hemi, recursos.sol, recursos.sol.target);
+    efectos = crearEfectos(scene);
   }
   function construir(tipo) {
     luces();
@@ -148,26 +125,10 @@ export function crearManejo(ctx) {
     pista = P.crearPista(1, tipo);
     const deco = P.escenografia(pista), L = deco.limites;
     mundo = new THREE.Group(); mundo.name = "Pista_Pruebas_" + tipo; mundo.visible = false; scene.add(mundo);
-    const extension = Math.max(L.x1 - L.x0, L.z1 - L.z0);
 
-    /* Pasto */
-    const lado = Math.max(1600, extension + 900), tp = texPasto(); tp.repeat.set(lado / 7, lado / 7);
-    const pasto = new THREE.Mesh(new THREE.PlaneGeometry(lado, lado).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tp, roughness: 1, metalness: 0 }));
-    pasto.position.set(L.cx, -0.08, L.cz); pasto.receiveShadow = true; mundo.add(pasto);   // cada capa a su altura: sin parpadeo a lo lejos
-
-    /* Vía: asfalto con líneas (la textura se repite cada 10 m) */
-    const via = new THREE.Mesh(geoDe(P.cinta(pista, P.ANCHO / 2, -P.ANCHO / 2, 0, 10)), new THREE.MeshStandardMaterial({ map: texAsfalto(), roughness: 0.92, metalness: 0 }));
-    via.receiveShadow = true; mundo.add(via);
-    /* Berma de tierra a los lados (suaviza el borde con el pasto) */
-    const berma = new THREE.MeshStandardMaterial({ color: 0x8a7a5c, roughness: 1 });
-    [[P.ANCHO / 2 + 1.6, P.ANCHO / 2], [-P.ANCHO / 2, -P.ANCHO / 2 - 1.6]].forEach(([a, b]) => { const m = new THREE.Mesh(geoDe(P.cinta(pista, a, b, -0.03, 10)), berma); m.receiveShadow = true; mundo.add(m); });
-    /* Bordillos rojo y blanco en las curvas */
-    const tb = texBordillo(), matB = new THREE.MeshStandardMaterial({ map: tb, roughness: 0.7 });
-    P.tramosBordillo(pista).forEach(([a, b]) => {
-      [[P.ANCHO / 2 + P.BORDILLO, P.ANCHO / 2], [-P.ANCHO / 2, -P.ANCHO / 2 - P.BORDILLO]].forEach(([la, lb]) => {
-        const m = new THREE.Mesh(geoDe(P.cinta(pista, la, lb, 0.006, 2, a, b)), matB); m.receiveShadow = true; mundo.add(m);
-      });
-    });
+    /* Terreno con relieve, asfalto PBR, orillas, bordillos, guardarraíles, hierba, árboles y cordillera */
+    const visual = crearMundoVisual(pista, deco, { calidad: ctx.calidad ? ctx.calidad() : "alta" });
+    mundo.add(visual.mundo);
     /* Línea de meta a cuadros y pórtico con pancarta */
     const meta = new THREE.Mesh(geoDe(P.cinta(pista, P.ANCHO / 2, -P.ANCHO / 2, 0.004, 2, 0, 2)), new THREE.MeshStandardMaterial({ map: texCuadros(), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     mundo.add(meta);
@@ -182,27 +143,6 @@ export function crearManejo(ctx) {
         p.rotation.y = lado < 0 ? -Math.PI / 2 : Math.PI / 2; p.position.set(lado * 0.19, 5.5, 0); g.add(p);
       }
       mundo.add(enVia(1, 0, g));
-    }
-    /* Árboles (pinos y frondosos) en dos mallas instanciadas */
-    {
-      const tronco = new THREE.CylinderGeometry(0.16, 0.24, 1, 6); tronco.translate(0, 0.5, 0);
-      const pino = new THREE.ConeGeometry(1, 1, 7); pino.translate(0, 0.5, 0);
-      const copa = new THREE.IcosahedronGeometry(1, 0); copa.translate(0, 1, 0);
-      const arb = deco.arboles, nP = arb.filter((a) => a.tipo === 0).length;
-      const mT = new THREE.InstancedMesh(tronco, new THREE.MeshStandardMaterial({ color: 0x5b4532, roughness: 1 }), arb.length);
-      const mP = new THREE.InstancedMesh(pino, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }), Math.max(1, nP));
-      const mC = new THREE.InstancedMesh(copa, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }), Math.max(1, arb.length - nP));
-      const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), esc3 = new THREE.Vector3(), col = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
-      let ip = 0, ic = 0;
-      arb.forEach((a, i) => {
-        q.setFromAxisAngle(Y, a.giro);
-        const altoT = a.tipo === 0 ? a.alto * 0.25 : a.alto * 0.45;
-        M4.compose(pos.set(a.x, 0, a.z), q, esc3.set(a.ancho * 0.8, altoT, a.ancho * 0.8)); mT.setMatrixAt(i, M4);
-        col.setHSL(0.27 + a.tono * 0.07, 0.42 + a.tono * 0.15, 0.2 + a.tono * 0.1);
-        if (a.tipo === 0) { M4.compose(pos.set(a.x, altoT * 0.75, a.z), q, esc3.set(a.ancho * 2.2, a.alto * 0.8, a.ancho * 2.2)); mP.setMatrixAt(ip, M4); mP.setColorAt(ip, col); ip++; }
-        else { M4.compose(pos.set(a.x, altoT * 0.8, a.z), q, esc3.set(a.ancho * 2.6, a.alto * 0.32, a.ancho * 2.6)); mC.setMatrixAt(ic, M4); mC.setColorAt(ic, col.offsetHSL(0.03, 0, 0.03)); ic++; }
-      });
-      [mT, mP, mC].forEach((m) => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; mundo.add(m); });
     }
     /* Conos en el vértice de las curvas cerradas */
     {
@@ -223,21 +163,12 @@ export function crearManejo(ctx) {
       else g = cartel(cacheTex["a" + l.lado] || (cacheTex["a" + l.lado] = texFlecha(l.lado < 0)), 1.6, 0.8, 1.0);
       g.position.set(l.x, 0, l.z); g.rotation.y = l.psi; mundo.add(g);
     });
-    /* Montañas lejanas (se pierden en la neblina) */
-    {
-      const mat = new THREE.MeshStandardMaterial({ color: 0x6f8696, roughness: 1, flatShading: true });
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * Math.PI * 2 + rnd() * 0.2, r = extension / 2 + 420 + rnd() * 120, h = 50 + rnd() * 90;
-        const m = new THREE.Mesh(new THREE.ConeGeometry(90 + rnd() * 90, h, 6), mat);
-        m.position.set(L.cx + Math.cos(a) * r, h / 2 - 2, L.cz + Math.sin(a) * r); m.rotation.y = rnd() * 3; mundo.add(m);
-      }
-    }
     /* Recta: carteles de distancia y una segunda línea a cuadros a los 400 m */
     deco.marcas.forEach((m) => {
       const g = cartel(texMarca(m.texto), 1.6, 0.8, 1.6); g.position.set(m.x, 0, m.z); g.rotation.y = m.psi; mundo.add(g);
       if (m.meta400) mundo.add(new THREE.Mesh(geoDe(P.cinta(pista, P.ANCHO / 2, -P.ANCHO / 2, 0.004, 2, m.j, m.j + 2)), new THREE.MeshStandardMaterial({ map: texCuadros(), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
     });
-    mundos[tipo] = { pista, mundo, curvas: pista.curvas.filter((c) => c.radio <= 45) };
+    mundos[tipo] = { pista, mundo, viento: visual.viento, curvas: pista.curvas.filter((c) => c.radio <= 45) };
   }
 
   /* ---------------- Interfaz ---------------- */
@@ -318,14 +249,26 @@ export function crearManejo(ctx) {
     if (!c.fp) ctx.flyTo(new THREE.Vector3(...c.t), new THREE.Vector3(...c.p), dur);
     $("#mj-cam span").textContent = c.n;
   }
-  /* Primera persona: se llama justo antes de dibujar (después de los controles de órbita) */
+  /* Sensación de velocidad: el FOV se abre con los km/h y la cámara vibra con rpm y velocidad.
+     La vibración se suma justo antes de dibujar y se quita al empezar el cuadro siguiente,
+     así no se acumula en los controles de órbita. FOV_EXTRA: grados extra a ~150 km/h. */
+  const FOV_EXTRA = 11, VIBRA = 0.0055;
+  const sacudida = new THREE.Vector3(); let fovBase = 50;
+  function quitarSacudida() { if (sacudida.lengthSq()) { ctx.camera.position.sub(sacudida); sacudida.set(0, 0, 0); } }
+  /* Se llama justo antes de dibujar (después de los controles de órbita) */
   function camara() {
-    if (!activo || !CAMARAS[camI].fp) return;
-    const cam = ctx.camera, c = CAMARAS[camI];
+    if (!activo) return;
+    const cam = ctx.camera, v = sim.v, c = CAMARAS[camI];
+    const fov = fovBase + FOV_EXTRA * THREE.MathUtils.smoothstep(v, 3, 42);
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov += (fov - cam.fov) * 0.08; cam.updateProjectionMatrix(); }
+    if (c.fp) camaraPrimera(cam, c);
+    const amp = sim.on ? VIBRA * (0.15 + (sim.rpm || 0) / ctx.CFG.max * 0.4 + Math.min(1, v / 40) * (c.fp ? 0.9 : 0.6)) : 0;
+    if (amp > 0) { sacudida.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp); cam.position.add(sacudida); }
+  }
+  function camaraPrimera(cam, c) {
     pivote.updateMatrixWorld();
-    ojo.set(...c.p); pivote.localToWorld(ojo);
-    mira.set(...c.t); pivote.localToWorld(mira);
-    arriba.copy(Y).applyQuaternion(pivote.quaternion);
+    if (piloto) piloto.userData.ojos(ojo, mira, arriba);            // ojos del piloto: se cuelga y mira al vértice de la curva
+    else { ojo.set(...c.p); pivote.localToWorld(ojo); mira.set(...c.t); pivote.localToWorld(mira); arriba.copy(Y).applyQuaternion(pivote.quaternion); }
     cam.position.copy(ojo); const up0 = cam.up.clone(); cam.up.copy(arriba); cam.lookAt(mira); cam.up.copy(up0);
     ctx.controls.target.copy(mira);
   }
@@ -619,15 +562,21 @@ export function crearManejo(ctx) {
     const c = Math.cos(moto.psi), s = Math.sin(moto.psi);
     mundo.rotation.set(0, -moto.psi, 0);
     mundo.position.set(-(moto.x * c - moto.z * s), 0, -(moto.x * s + moto.z * c));
-    pivote.rotation.x = -moto.incl;                                 // gira sobre el eje de la moto (la línea del piso)
+    /* Gira sobre el eje de la moto (la línea del piso). Detenida, se apoya un poco en el pie izquierdo del piloto. */
+    const apoyo = piloto && piloto.parent ? (piloto.userData.apoyo || 0) * 0.075 : 0;
+    pivote.rotation.x = -(moto.incl + apoyo);
   }
   /* ¿Pasó el índice k entre el cuadro anterior y este? (solo hacia adelante) */
   const paso = (a, b, k) => { const n = pista.n, av = (b - a + n) % n; return av > 0 && av < n / 2 && ((k - a + n) % n) <= av && ((k - a + n) % n) > 0; };
 
   let hudT = 0;
+  let tiempo = 0, marchaAnt = 0;
+  const pEscape = new THREE.Vector3(-0.72, 0.42, 0.17), pRueda = new THREE.Vector3(-0.64, 0.02, 0);
   function tick(dt) {
     if (!activo) return;
+    quitarSacudida();
     const s = sim, v = s.v;
+    tiempo += dt;
     /* Dirección: teclas, botones o piloto automático */
     let giro = (teclas.der || teclas.tDer ? 1 : 0) - (teclas.izq || teclas.tIzq ? 1 : 0);
     if (dirAuto && giro === 0) giro = P.giroAuto(pista, moto, v, iCerca);
@@ -646,7 +595,14 @@ export function crearManejo(ctx) {
     if (dirAuto && curvaSig && v > curvaSig.vRec + 0.5 && curvaSig.margen < v * 0.25) asist = Math.min(1, 0.45 + (v - curvaSig.vRec) / 6);
     if (dirAuto && fueraVia && v > 6) asist = Math.max(asist, 0.6);
     s.frenoAsist = asist;
-    if (piloto) piloto.userData.animar(v, moto.incl, Math.max(s.brk || 0, asist));
+    const embr = !!(s.clutchBtn || s.keys.shift || (s.embragueAuto && s.corteCambio > 0));
+    if (piloto) piloto.userData.animar({ v, incl: moto.incl, freno: Math.max(s.brk || 0, asist), gas: s.thr || 0, rpm: s.rpm, rpmMax: ctx.CFG.max, embrague: embr, marcha: s.gear, on: s.on, dt });
+    /* Cielo (nubes que pasan y se desplazan con la moto), hierba que se mece y efectos */
+    recursos.uniforms.tiempo.value = tiempo; recursos.uniforms.desplaza.value.set(moto.x * 0.0009, moto.z * 0.0009);
+    if (mundos[tipoPista].viento) mundos[tipoPista].viento.value = tiempo;
+    const patina = s.gear === 1 && s.thr > 0.85 && v < 9 && v > 0.3 && s.rpm > 7200 && !embr ? Math.min(1, (s.rpm - 7200) / 2500) : 0;
+    efectos.tick(dt, { activo: true, v, rpm: s.rpm || 0, rpmMax: ctx.CFG.max, thr: s.thr || 0, on: s.on, frio: (s.temp || 85) < 55, patina, escape: pEscape, rueda: pRueda });
+    marchaAnt = s.gear;
     if (tipoPista === "recta" && modo !== "prueba") dragTick(dt);
 
     /* Vueltas, curvas y cronómetro */
@@ -724,15 +680,28 @@ export function crearManejo(ctx) {
     objetosMoto.forEach((o) => pivote.add(o));
     if (!piloto) piloto = crearPiloto();
     pivote.add(piloto);
+    /* Punto de salida del humo: la punta del escape del modelo (si existe) */
+    try {
+      pivote.updateMatrixWorld(true);
+      let punta = null; pivote.traverse((o) => { if (!punta && o.isMesh && o.name === "Escape_Punta") punta = o; });
+      if (punta) { const b = new THREE.Box3().setFromObject(punta); pEscape.set(b.min.x, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2); }
+    } catch (e) { /* se queda el punto aproximado */ }
     sim.realista = true;                                            // cambios y embrague como en una moto de verdad (js en simulador.html)
     /* Escena de exterior */
     guardado = { bg: scene.background, fog: scene.fog, maxD: ctx.controls.maxDistance, minD: ctx.controls.minDistance, polar: ctx.controls.maxPolarAngle, near: ctx.camera.near, far: ctx.camera.far,
-      luces: scene.children.filter((o) => o.isLight && o !== recursos.hemi && o !== recursos.sol).map((l) => [l, l.intensity]) };
+      luces: scene.children.filter((o) => o.isLight && o !== recursos.hemi && o !== recursos.sol).map((l) => [l, l.intensity]),
+      entorno: scene.environment, exposicion: ctx.renderer.toneMappingExposure, tipoSombra: ctx.renderer.shadowMap.type, fov: ctx.camera.fov };
     guardado.luces.forEach(([l]) => { l.intensity = 0; });             // las luces del taller no alumbran la pista: solo el cielo y el sol
     ctx.camera.near = 0.1; ctx.camera.far = 1600; ctx.camera.updateProjectionMatrix();   // la pista se ve hasta las montañas
-    scene.background = recursos.cielo; scene.fog = new THREE.Fog(0xcfdde8, 90, 760);
-    recursos.hemi.visible = true; recursos.sol.visible = true;
+    /* Exterior: cúpula de cielo, niebla exponencial del color del horizonte, reflejos del cielo,
+       tone mapping ACES (ya lo usa el simulador) con exposición de exterior y sombras suaves */
+    scene.background = null; scene.fog = recursos.niebla;
+    if (recursos.entorno) scene.environment = recursos.entorno;
+    ctx.renderer.toneMappingExposure = AJUSTES.exposicion;
+    ctx.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    recursos.cielo.visible = recursos.hemi.visible = recursos.sol.visible = true;
     recursos.sol.castShadow = ctx.renderer.shadowMap.enabled;        // en calidad baja no hay sombras (menos trabajo)
+    fovBase = guardado.fov; sacudida.set(0, 0, 0); tiempo = 0;
     ctx.controls.maxDistance = 14; ctx.controls.minDistance = 0.5; ctx.controls.maxPolarAngle = Math.PI * 0.49;
     sim.v = 0; sim.arrastre = 0; sim.frenoAsist = 0;
     juego.mision = 0; juego.vueltas = 0; juego.curvasBien = 0; juego.tVuelta = 0; juego.corriendo = false; juego.mitad = false;
@@ -755,18 +724,22 @@ export function crearManejo(ctx) {
     if (!activo) return;
     activo = false;
     if (sim.on || sim.starting) ctx.toggleEngine();                 // al salir de la pista la moto se apaga (y su sonido)
+    quitarSacudida(); efectos.ocultar();
     sim.v = 0; sim.arrastre = 0; sim.keys.w = false; sim.brakeBtn = false; sim.clutchBtn = false;
     sim.realista = false; sim.embragueAuto = false; sim.frenoAsist = 0; sim.corteCambio = 0;
     teclas.izq = teclas.der = teclas.tIzq = teclas.tDer = false;
     pivote.rotation.set(0, 0, 0);
     if (piloto) pivote.remove(piloto);
     objetosMoto.forEach((o) => scene.add(o)); objetosMoto = []; scene.remove(pivote);
-    mundo.visible = false; recursos.hemi.visible = false; recursos.sol.visible = false;
+    mundo.visible = false; recursos.hemi.visible = recursos.sol.visible = recursos.cielo.visible = false;
     ctx.controls.enabled = true;
     if (guardado) {
       scene.background = guardado.bg; scene.fog = guardado.fog; ctx.controls.maxDistance = guardado.maxD; ctx.controls.minDistance = guardado.minD; ctx.controls.maxPolarAngle = guardado.polar;
       ctx.camera.near = guardado.near; ctx.camera.far = guardado.far; ctx.camera.updateProjectionMatrix();
-      guardado.luces.forEach(([l, k]) => { l.intensity = k; }); guardado = null;
+      guardado.luces.forEach(([l, k]) => { l.intensity = k; });
+      scene.environment = guardado.entorno; ctx.renderer.toneMappingExposure = guardado.exposicion; ctx.renderer.shadowMap.type = guardado.tipoSombra;
+      ctx.camera.fov = guardado.fov; ctx.camera.updateProjectionMatrix();
+      guardado = null;
     }
     ui.hidden = true; el.fin.hidden = true; el.menu.hidden = true;
     const op = opciones, res = prueba ? { terminada: prueba.terminada, ok: prueba.terminada && !prueba.items.some((x) => x.estado === "mal") } : null;
